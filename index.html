@@ -312,19 +312,21 @@ const S={
  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m0 0L8 8m4-4l4 4"/><path d="M5 12v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>',
  arr:'<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'};
 
-const EV={
- openmic:{cat:'MUSIC · SING',g:'🎤',grp:'music',img:'openmic.jpg',going:'Drop-in',title:'Open Mic Night — Cappello',dow:'WED',dd:'09',dm:'DEC',time:'19:15 arrival',area:'Northcliff',price:'Free entry',desc:'Hosted open-mic with a karaoke section — get up and sing one. Musicians, poets and comics in the room. The easiest way into a conversation.',label:'View details',url:'https://whatsoninjoburg.com/karaoke-nights-bars-in-joburg-and-surrounds/',walkin:1,tags:['tonight']},
- quiz:{cat:'TRIVIA · SOCIAL',g:'🧠',grp:'social',img:'quiz.jpg',going:'Teams',title:'Quiz Night — Tiger’s Milk',dow:'WED',dd:'09',dm:'DEC',time:'19:30',area:'Bryanston',price:'Free',desc:'Weekly pub quiz — join a table of strangers or build a team on the night. Brainy, chatty and low-pressure, ten minutes from home.',label:'Book a table',url:'https://quiznights.co.za/venue/Tigers-Milk-Bryanston-Bryanston-Sandton',walkin:1,tags:['tonight','community']},
+const IMG_BASE='';
+let EV={
+ quiz:{cat:'TRIVIA · SOCIAL',g:'🧠',grp:'social',img:'quiz.jpg',going:'Teams',title:'Quiz Night — Tiger’s Milk',dow:'WED',dd:'09',dm:'DEC',time:'19:00',area:'Bryanston',price:'Free',desc:'Weekly pub quiz — join a table of strangers or build a team on the night. Brainy, chatty and low-pressure, ten minutes from home.',label:'Book a table',url:'https://quiznights.co.za/venue/Tigers-Milk-Bryanston-Bryanston-Sandton',walkin:1,tags:['tonight','community']},
  liveband:{cat:'LIVE MUSIC',g:'🎸',grp:'music',img:'liveband.jpg',going:'Drop-in',title:'Katzy’s Live, Rosebank',dow:'THU',dd:'10',dm:'DEC',time:'From 19:00',area:'Rosebank',price:'Free entry',desc:'Long-running Rosebank live-music room with resident bands and a lively, mixed crowd. Easy to rock up solo and fall into chat at the bar.',label:'View details',url:'https://www.katzyslive.co.za/',walkin:1,tags:['tonight']},
  picnic:{cat:'PICNIC · SOCIAL',g:'🧺',grp:'social',img:'picnic.jpg',going:'~45 going',title:'Meet & Match: Picnic & Play',dow:'SAT',dd:'12',dm:'DEC',time:'13:00–17:00',area:'Parktown North',price:'R300 early bird',desc:'The facilitated games-and-icebreakers picnic you loved. Ages 30–55, optional dinner & drinks after. Early-bird tickets are limited.',label:'Book — R300',url:'https://www.quicket.co.za/events/404889-meet-match-christmas-special-the-well-nine-yards-rosebank-picnic-play-ages-3055/',tags:['weekend']},
  party:{cat:'PARTY',g:'🪩',grp:'social',img:'party.jpg',going:'~300 going',title:'Bed By 10 — daytime party',dow:'SAT',dd:'12',dm:'DEC',time:'16:00–21:00',area:'Strydompark',price:'From ~R250',desc:'80s/90s/00s dance floor, 30+ crowd, home by 10. Bring a friend — it’s a party, not a mixer. Could follow the picnic if you skip the dinner.',label:'Book — from R250',url:'https://likeit-loveit.com/uk/events/bed-by-10pm-sognage-134/bed-by-10pm-johannesburg-474127816/',tags:['weekend','surprise']},
  hike:{cat:'OUTDOORS',g:'🥾',grp:'adventure',img:'hike.jpg',going:'~18 going',title:'Klipriviersberg morning hike',dow:'SUN',dd:'06',dm:'DEC',time:'06:30',area:'~35 min away',price:'Meetup RSVP',desc:'Organised group hike — easy to chat while you walk, and done by mid-morning with the day still ahead of you.',label:'RSVP on Meetup',url:'https://www.meetup.com/klipriviersberg-hiking-group/events/317448973/',tags:['weekend']},
- lekker:{cat:'DEEP CHAT',g:'💬',grp:'wellness',img:'cafe.jpg',going:'~20 going',title:'Lekker Chats: Purpose & Meaning',dow:'SUN',dd:'29',dm:'NOV',time:'13:45',area:'Linksfield',price:'Meetup',desc:'Facilitated conversation tables — exactly the get-past-small-talk format you asked about. I’ll confirm it’s on before you go.',label:'Register on Luma',url:'https://lu.ma/3ge2p4ux',tags:['weekend','community']},
+ lekker:{cat:'DEEP CHAT',g:'💬',grp:'wellness',img:'cafe.jpg',going:'~20 going',title:'Lekker Chats: Purpose & Meaning',dow:'SUN',dd:'29',dm:'NOV',time:'11:45',area:'Linksfield · The Fat Ginger',price:'Book via Quicket',desc:'Facilitated conversation tables — your get-past-small-talk vibe. RSVP on Meetup doesn’t hold your spot; book the ticket via Quicket.',label:'Find on Meetup',url:'https://www.meetup.com/find/?keywords=lekker%20chats&source=EVENTS&location=za--Johannesburg',walkin:1,tags:['weekend','community']},
+ linden:{cat:'MARKET · SOCIAL',g:'🧺',grp:'social',img:'picnic.jpg',going:'Big crowd',title:'The Linden Market — Festive Edition',dow:'SUN',dd:'29',dm:'NOV',time:'9:00–16:30',area:'Emmarentia · Botanical Gardens',price:'R60 at gate',desc:'150+ stalls and live music by the dam — easy, no booking, great to wander solo.',label:'Market info',url:'https://www.inyourpocket.com/johannesburg/the-linden-market_573e',walkin:1,tags:['weekend','social']},
+ sjava:{cat:'LIVE MUSIC',g:'🎶',grp:'music',img:'liveband.jpg',going:'Open-air',title:'Sjava — Sunset Music Series',dow:'SUN',dd:'29',dm:'NOV',time:'Gates 13:00',area:'Roodepoort · Walter Sisulu Gardens',price:'Ticketed',desc:'Open-air live music against the cliffs — a scenic Sunday session. Confirm the 29 Nov date on the ticket page.',label:'Event info',url:'https://www.gauteng.net/?p=34014',tags:['weekend','music']},
  choir:{cat:'SING · WEEKLY',g:'🎶',grp:'music',img:'openmic.jpg',going:'Weekly',ex:1,title:'Pop-Up Choir',dow:'TUE',dd:'02',dm:'DEC',time:'18:30',area:'Houghton',price:'R90',desc:'No audition, no experience — just show up and sing in harmony with a roomful of strangers. A recurring weekly community that’s easy to become a regular at.',label:'View details',url:'https://www.meetup.com/find/za--johannesburg/',walkin:1,tags:['community','surprise']},
  run:{cat:'RUN · WEEKLY',g:'🏃',grp:'adventure',img:'hike.jpg',going:'Weekly',ex:1,title:'Sunset Social Run Club',dow:'THU',dd:'03',dm:'DEC',time:'17:45',area:'Delta Park',price:'Free',desc:'Easy-paced 5k with a social drink after — all levels welcome. A regular crew you’ll start recognising week to week.',label:'View details',url:'https://www.meetup.com/find/za--johannesburg/',walkin:1,tags:['community']}
 };
 const key=e=>Object.keys(EV).find(k=>EV[k]===e);
-const WEEKIDS=['openmic','quiz','liveband','picnic','party','hike'];
+function weekIds(){return Object.keys(EV).filter(k=>{try{const b=bucketOf(EV[k]);return b==='week'||b==='weekend';}catch(_){return false;}});}
 
 function ribbonFor(id,override){
   if(override)return override;
@@ -396,10 +398,11 @@ function refreshRibbon(d,id){
 function render(el,arr,override,small){el.innerHTML='';if(!arr.length){el.innerHTML='<div class="empty"><p>Nothing here yet.</p></div>';return;}arr.forEach(e=>el.appendChild(card(e,override,small)));}
 
 /* FOR YOU */
-EV.openmic._rec=1; EV.picnic._rec=1;
+function applyRec(){['picnic','lekker','linden','quiz'].forEach(k=>{if(EV[k])EV[k]._rec=1;});}
+applyRec();
 function renderForYou(){
   const groups=[['week','This Week','weeknight pick',true],['weekend','This Weekend','weekend pick',true],['next','Next Week','planning ahead',false],['future','Future','on the radar',false]];
-  const reals=['openmic','quiz','liveband','picnic','party','hike','lekker'].map(k=>EV[k]).filter(Boolean);
+  const reals=Object.values(EV).filter(e=>!e.ex);
   const byB={week:[],weekend:[],next:[],future:[]};
   reals.forEach(e=>byB[bucketOf(e)].push(e));
   Object.values(byB).forEach(a=>a.sort((x,y)=>evDate(x)-evDate(y)));
@@ -413,13 +416,13 @@ function renderForYou(){
 }
 
 /* EXPLORE */
-const exSets={tonight:['openmic','quiz','liveband'],weekend:['picnic','party','hike','lekker'],surprise:['party','choir'],community:['lekker','choir','run','quiz']};
+function exArr(w){return Object.values(EV).filter(e=>(e.tags||[]).includes(w));}
 const exLabels={tonight:'Tonight',weekend:'This weekend',surprise:'Surprise me',community:'Recurring communities'};
 const CATS=['All','Music','Social','Wellness','Adventure','Classes'];
 let exWhen='tonight', exCat='all';
 document.getElementById('ichips').innerHTML=CATS.map(c=>`<button class="ich ${c==='All'?'on':''}" data-c="${c.toLowerCase()}">${c}</button>`).join('');
 function renderEx(){
-  let arr=exSets[exWhen].map(k=>EV[k]); if(exCat!=='all')arr=arr.filter(e=>e.grp===exCat);
+  let arr=exArr(exWhen); if(exCat!=='all')arr=arr.filter(e=>e.grp===exCat);
   document.getElementById('exlab').textContent=exLabels[exWhen];
   document.getElementById('excount').textContent=arr.length+' found';
   render(document.getElementById('exlist'),arr);
@@ -510,7 +513,7 @@ document.getElementById('askbtn').onclick=()=>{const v=document.getElementById('
 document.querySelectorAll('.sg').forEach(s=>s.onclick=()=>{document.getElementById('askin').value=s.textContent.replace(/^[^ ]+ /,'');toast('On it — searching your sources…');});
 
 /* progress + cross-view refresh */
-function updateProg(){const n=Math.min(store.booked.filter(id=>has(WEEKIDS,id)).length,2);
+function updateProg(){const wk=weekIds();const n=Math.min(store.booked.filter(id=>wk.includes(id)).length,2);
   document.getElementById('cntN').textContent=n;
   document.getElementById('pseg0').classList.toggle('on',n>=1);
   document.getElementById('pseg1').classList.toggle('on',n>=2);
@@ -533,13 +536,49 @@ function goTab(id){
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.id===id));
   document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));document.getElementById(id).classList.add('on');
   setHead(id);const sc=document.getElementById('scroll');sc.scrollTop=0;if(sc.scrollTo)sc.scrollTo(0,0);window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;
-  if(id==='cal')renderCalendar();else if(id==='picks')renderPicks();else if(id==='pa')renderPanels();else if(id==='foryou'){updateProg();}
+  if(id==='cal')renderCalendar();else if(id==='picks')renderPicks();else if(id==='pa')renderPanels();else if(id==='foryou'){updateProg();loadLive();}
 }
 const tb=document.getElementById('tabbar');
 TABS.forEach(([id,lab])=>{const b=document.createElement('button');b.className='tab'+(id==='foryou'?' on':'');b.dataset.id=id;b.innerHTML=tabSvg[id]+lab;b.onclick=()=>goTab(id);tb.appendChild(b);});
 
+/* LIVE FEED — reads options from the public Google Sheet, so new events appear with no redeploy */
+const SHEET_ID='1bDhtRaCnqXkAkRh54zcXaDn-_dOXC6F5bLMeDilM45g';
+let _liveOK=false,_lastFetch=0;
+function refreshAll(){try{renderForYou();}catch(_){}try{renderEx();}catch(_){}try{updateProg();}catch(_){}try{if(document.getElementById('cal').classList.contains('on'))renderCalendar();}catch(_){}}
+function loadLive(force){
+  return new Promise(res=>{
+    const now=Date.now();
+    if(!force&&now-_lastFetch<15000){res();return;}
+    _lastFetch=now;
+    const cb='__spEV'+now; let done=false,s=null;
+    function fin(){if(done)return;done=true;try{delete window[cb];}catch(_){}if(s&&s.parentNode)s.parentNode.removeChild(s);res();}
+    window[cb]=function(resp){
+      try{
+        const rows=(resp&&resp.table&&resp.table.rows)||[]; const live={};
+        rows.forEach(r=>{const c=r.c||[]; const g=i=>(c[i]&&c[i].v!=null)?String(c[i].v).trim():'';
+          const k=g(0); if(!k)return; const imgf=g(4); const dd=g(8);
+          live[k]={cat:g(1),g:g(2),grp:g(3),
+            img:imgf?(/^https?:/i.test(imgf)?imgf:IMG_BASE+imgf):IMG_BASE+'cafe.jpg',
+            going:g(5),title:g(6),dow:g(7),dd:(/^\d$/.test(dd)?'0'+dd:dd),dm:g(9),time:g(10),area:g(11),price:g(12),desc:g(13),label:g(14),url:g(15),
+            tags:g(16)?g(16).split('|').map(t=>t.trim()).filter(Boolean):[],
+            walkin:(g(17)==='1'||g(17).toLowerCase()==='true')?1:0,
+            _rec:g(18)==='1'?1:0, ex:g(19)==='1'?1:0};
+        });
+        if(Object.keys(live).length){EV=live; const first=!_liveOK; _liveOK=true; refreshAll(); if(first&&document.getElementById('foryou').classList.contains('on'))toast('Latest options loaded ✓');}
+      }catch(e){}
+      fin();
+    };
+    s=document.createElement('script'); s.onerror=fin;
+    s.src='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=responseHandler:'+cb+'&sheet=Sheet1&headers=1&_='+now;
+    document.head.appendChild(s);
+    setTimeout(fin,7000);
+  });
+}
+
 /* init */
 renderForYou();renderEx();updateProg();setHead('foryou');
+loadLive(true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadLive();});
 
 /* PWA */
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
