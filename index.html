@@ -185,7 +185,6 @@
     <div class="brandrow">
       <div class="brand"><img class="logo" src="logo.png" alt="Social PA"><b>Social&nbsp;<i>PA</i></b></div>
       <div class="hicons">
-        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg></div>
         <div class="ic" id="bellBtn" role="button" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1112 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 004 0"/></svg><span class="dot"></span></div>
       </div>
     </div>
@@ -543,8 +542,6 @@ function renderPanels(){
 }
 document.getElementById('addSrc').onclick=()=>{const n=prompt('Name of the website, organiser or group');if(!n||!n.trim())return;const b=prompt('A short note (what it is)')||'Added by you';store.sources.push({g:'➕',n:n.trim(),b:b.trim()});save();renderPanels();toast('Source added — I’ll include it in future searches');};
 document.querySelectorAll('.parow').forEach(r=>r.onclick=()=>{const p=document.getElementById(r.dataset.panel);const open=p.classList.toggle('show');r.classList.toggle('open',open);});
-document.getElementById('askbtn').onclick=()=>{const v=document.getElementById('askin').value.trim();toast(v?'On it — searching your sources…':'Tell me what you feel like doing');};
-document.querySelectorAll('.sg').forEach(s=>s.onclick=()=>{document.getElementById('askin').value=s.textContent.replace(/^[^ ]+ /,'');toast('On it — searching your sources…');});
 
 /* progress + cross-view refresh */
 function updateProg(){const wk=weekIds();const done=[...new Set([...store.booked,...Object.keys(store.attended||{})])];const n=Math.min(done.filter(id=>wk.includes(id)).length,2);
@@ -626,33 +623,47 @@ renderForYou();renderEx();updateProg();setHead('foryou');
 loadLive(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadLive();});
 
-/* ASK BAR — type a request, backend searches the web, results appear */
+/* ASK — one AI engine shared by the For You bar and the My PA hub */
+let _searching=false;
+async function doSearch(q, st){
+  q=(q||'').trim(); if(!q||_searching)return;
+  _searching=true;
+  const setS=(m,b)=>{ if(st){st.textContent=m||'';st.classList.toggle('on',!!m);st.classList.toggle('dots',!!b);} };
+  setS('Searching for options',true); if(!st)toast('Searching for options…');
+  const liked=(store.up||[]).map(id=>EV[id]&&EV[id].title).filter(Boolean);
+  const disliked=Object.keys(store.down||{}).map(id=>EV[id]&&EV[id].title).filter(Boolean);
+  try{
+    const r=await fetch('/api/search',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,liked,disliked})});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok){const m=data&&data.error?('Couldn’t search: '+data.error):'Search failed — try again.';setS(m,false);toast('Search failed — try again');_searching=false;return;}
+    const evs=data.events||[];
+    if(!evs.length){setS('Nothing solid found — try rephrasing (e.g. “chilled outdoors Sunday”).',false);toast('Nothing solid found — try rephrasing');}
+    else{
+      evs.forEach(ev=>{LIVE[ev.key]=ev;}); saveLive(); mergeLive(); refreshAll();
+      setS(evs.length+' option'+(evs.length>1?'s':'')+' added ✓',false);
+      toast(evs.length+' new option'+(evs.length>1?'s':'')+' added ✓');
+      try{goTab('foryou');}catch(_){}
+      try{document.getElementById('fySections').scrollIntoView({behavior:'smooth',block:'start'});}catch(_){}
+    }
+  }catch(err){setS('Couldn’t reach the search service — check your connection and try again.',false);toast('Couldn’t reach the search service');}
+  _searching=false;
+}
+
+/* For You "Ask for more" bar */
 (function(){
   const form=document.getElementById('askForm'),inp=document.getElementById('askIn'),btn=document.getElementById('askBtn'),st=document.getElementById('askStatus');
   if(!form)return;
-  function setStatus(msg,busy){st.textContent=msg||'';st.classList.toggle('on',!!msg);st.classList.toggle('dots',!!busy);}
-  form.addEventListener('submit',async e=>{
-    e.preventDefault();
-    const q=(inp.value||'').trim(); if(!q)return;
-    btn.disabled=true; inp.disabled=true; setStatus('Searching for options',true);
-    const liked=(store.up||[]).map(id=>EV[id]&&EV[id].title).filter(Boolean);
-    const disliked=Object.keys(store.down||{}).map(id=>EV[id]&&EV[id].title).filter(Boolean);
-    try{
-      const r=await fetch('/api/search',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,liked,disliked})});
-      const data=await r.json().catch(()=>({}));
-      if(!r.ok){setStatus(data&&data.error?('Couldn’t search: '+data.error):'Search failed — try again.',false);btn.disabled=false;inp.disabled=false;return;}
-      const evs=data.events||[];
-      if(!evs.length){setStatus('Nothing solid found — try rephrasing (e.g. “chilled outdoors Sunday”).',false);}
-      else{
-        evs.forEach(ev=>{LIVE[ev.key]=ev;}); saveLive(); mergeLive(); refreshAll();
-        inp.value='';
-        setStatus(evs.length+' option'+(evs.length>1?'s':'')+' added ✓',false);
-        toast(evs.length+' new option'+(evs.length>1?'s':'')+' ✓');
-        try{document.getElementById('fySections').scrollIntoView({behavior:'smooth',block:'start'});}catch(_){}
-      }
-    }catch(err){setStatus('Couldn’t reach the search service — check your connection and try again.',false);}
-    btn.disabled=false; inp.disabled=false;
-  });
+  form.addEventListener('submit',async e=>{e.preventDefault();const q=(inp.value||'').trim();if(!q)return;btn.disabled=true;inp.disabled=true;await doSearch(q,st);inp.value='';btn.disabled=false;inp.disabled=false;});
+})();
+
+/* My PA hub — mood chips + ask box, same engine */
+(function(){
+  const presets={'🎤':'karaoke or open-mic singing night in Johannesburg','🌙':'something social to do tonight in Johannesburg','✨':'a fun social surprise outing this weekend in Johannesburg','🧘':'a meditation, mindfulness or breathwork group in Johannesburg'};
+  document.querySelectorAll('.sg').forEach(s=>s.onclick=()=>{const emoji=s.textContent.trim().split(' ')[0];doSearch(presets[emoji]||s.textContent.replace(/^[^ ]+ /,''));});
+  const ai=document.getElementById('askin'),ab=document.getElementById('askbtn');
+  function go(){const v=(ai&&ai.value||'').trim();if(v){doSearch(v);if(ai)ai.value='';}}
+  if(ab)ab.onclick=go;
+  if(ai)ai.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
 })();
 
 /* PWA */
