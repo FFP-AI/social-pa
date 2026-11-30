@@ -343,7 +343,7 @@ let EV={
  run:{cat:'RUN · WEEKLY',g:'🏃',grp:'adventure',img:'hike.jpg',going:'Weekly',ex:1,title:'Sunset Social Run Club',dow:'THU',dd:'03',dm:'DEC',time:'17:45',area:'Delta Park',price:'Free',desc:'Easy-paced 5k with a social drink after — all levels welcome. A regular crew you’ll start recognising week to week.',label:'View details',url:'https://www.meetup.com/find/za--johannesburg/',walkin:1,tags:['community']}
 };
 const key=e=>Object.keys(EV).find(k=>EV[k]===e);
-function weekIds(){return Object.keys(EV).filter(k=>{try{const b=bucketOf(EV[k]);return b==='week'||b==='weekend';}catch(_){return false;}});}
+function weekIds(){return Object.keys(EV).filter(k=>{try{const d=evDate(EV[k]);return d>=WEEKSTART&&d<=WEEKEND_;}catch(_){return false;}});}
 
 function ribbonFor(id,override){
   if(override)return override;
@@ -419,7 +419,7 @@ function applyRec(){['picnic','lekker','linden','quiz'].forEach(k=>{if(EV[k])EV[
 applyRec();
 function renderForYou(){
   const groups=[['week','This Week','weeknight pick',true],['weekend','This Weekend','weekend pick',true],['next','Next Week','planning ahead',false],['future','Future','on the radar',false]];
-  const reals=Object.values(EV).filter(e=>!e.ex);
+  const reals=Object.values(EV).filter(e=>!e.ex&&!isPast(e));
   const byB={week:[],weekend:[],next:[],future:[]};
   reals.forEach(e=>byB[bucketOf(e)].push(e));
   Object.values(byB).forEach(a=>a.sort((x,y)=>evDate(x)-evDate(y)));
@@ -433,7 +433,7 @@ function renderForYou(){
 }
 
 /* EXPLORE */
-function exArr(w){return Object.values(EV).filter(e=>(e.tags||[]).includes(w));}
+function exArr(w){return Object.values(EV).filter(e=>(e.tags||[]).includes(w)&&!isPast(e));}
 const exLabels={tonight:'Tonight',weekend:'This weekend',surprise:'Surprise me',community:'Recurring communities'};
 const CATS=['All','Music','Social','Wellness','Adventure','Classes'];
 let exWhen='tonight', exCat='all';
@@ -454,7 +454,10 @@ const _dow=_now.getDay();
 const SAT=new Date(_now);SAT.setDate(_now.getDate()+(_dow===0?-1:6-_dow));
 const SUN=new Date(SAT);SUN.setDate(SAT.getDate()+1);
 const NEXTSUN=new Date(SUN);NEXTSUN.setDate(SUN.getDate()+7);
-function evDate(e){return new Date(2026,MO[e.dm]||0,parseInt(e.dd,10));}
+const WEEKSTART=new Date(_now);WEEKSTART.setDate(_now.getDate()-((_dow+6)%7));
+const WEEKEND_=new Date(WEEKSTART);WEEKEND_.setDate(WEEKSTART.getDate()+6);
+function evDate(e){const y=_now.getFullYear(),mo=MO[e.dm]||0,dd=parseInt(e.dd,10)||1;let d=new Date(y,mo,dd);if((_now-d)>1000*60*60*24*180)d=new Date(y+1,mo,dd);return d;}
+function isPast(e){return evDate(e)<_now;}
 function bucketOf(e){const d=evDate(e);if(d<SAT)return 'week';if(d<=SUN)return 'weekend';if(d<=NEXTSUN)return 'next';return 'future';}
 function allOnDay(dd){return Object.values(EV).filter(e=>e.dm==='DEC'&&parseInt(e.dd,10)===dd).sort((a,b)=>a.time<b.time?-1:1);}
 function dayStatus(dd){const evs=allOnDay(dd);if(!evs.length)return null;if(evs.some(e=>has(store.booked,key(e))))return 'book';if(evs.some(e=>has(store.short,key(e))))return 'short';return 'open';}
