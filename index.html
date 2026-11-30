@@ -365,7 +365,7 @@ function card(e, override, small, noacts){
       <div class="title">${e.title}</div>
       <div class="daterow"><div class="dtile"><div class="dw">${e.dow}</div><div class="dd">${e.dd}</div><div class="dm">${e.dm}</div></div>
         <div class="dsep"></div>
-        <div class="dcol"><div>${S.clock}${e.time}</div><div>${S.pin}${e.area}</div><div class="price">${e.price}</div></div></div>
+        <div class="dcol"><div>${S.clock}${fmtTime(e.time)}</div><div>${S.pin}${e.area||''}</div><div class="price">${e.price||''}</div></div></div>
       <div class="desc">${e.desc}</div>${noacts?'':`
       <div class="acts">
         <button class="sq bmk ${has(store.short,id)?'on':''}" aria-label="Shortlist">${has(store.short,id)?S.bmf:S.bm}</button>
@@ -480,6 +480,13 @@ function blocked(e){
     if(t.includes('christmas')||t.includes('religious'))return hay.includes('christmas')||hay.includes('carol')||hay.includes('nativity')||hay.includes('church service');
     if(t.includes('dance'))return hay.includes('dance class');
     return false;});
+}
+function fmtTime(t){
+  t=(t==null?'':String(t)).trim();
+  const m=t.match(/^Date\((\d+),(\d+),(\d+),(\d+),(\d+)/);
+  if(m)return ('0'+m[4]).slice(-2)+':'+('0'+m[5]).slice(-2);
+  t=t.replace(/(\d{1,2}:\d{2}):00\b/g,'$1');
+  return t||'Time TBC';
 }
 function bucketOf(e){const d=evDate(e);if(d<SAT)return 'week';if(d<=SUN)return 'weekend';if(d<=NEXTSUN)return 'next';return 'future';}
 function allOnDay(dd){return Object.values(EV).filter(e=>e.dm==='DEC'&&parseInt(e.dd,10)===dd).sort((a,b)=>a.time<b.time?-1:1);}
