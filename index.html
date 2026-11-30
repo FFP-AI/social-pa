@@ -177,6 +177,15 @@
   .pane{display:none;} .pane.on{display:block;}
   .toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-weight:700;font-size:13px;padding:11px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:50;box-shadow:0 14px 32px rgba(17,27,58,.32);max-width:88%;text-align:center;}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .fbsave{margin-top:10px;border:none;border-radius:12px;background:var(--cta);color:#fff;font:inherit;font-weight:800;font-size:12.5px;padding:10px 16px;box-shadow:0 6px 14px rgba(123,92,255,.3);}
+  .chatthread{display:flex;flex-direction:column;gap:9px;max-height:48vh;overflow-y:auto;margin:6px 0 12px;padding:2px;-webkit-overflow-scrolling:touch;}
+  .chatthread:empty{display:none;}
+  .bub{max-width:88%;font-size:14px;line-height:1.5;padding:11px 14px;border-radius:17px;word-wrap:break-word;}
+  .bub.me{align-self:flex-end;background:var(--cta);color:#fff;border-bottom-right-radius:5px;}
+  .bub.ai{align-self:flex-start;background:#f3f1fb;color:var(--ink);border-bottom-left-radius:5px;}
+  .bub.ai a{color:var(--purple);font-weight:700;word-break:break-all;}
+  .bub.temp{opacity:.65;}
+  .bub .dots::after{content:'';animation:dots 1.3s steps(4,end) infinite;}
 </style>
 </head>
 <body>
@@ -210,7 +219,7 @@
       </form>
       <div id="askStatus" class="askstatus"></div>
       <div id="fySections"></div>
-      <div class="note">Photos capture the vibe; the live app pulls each event's own photo. Your taps are saved on this device.</div>
+      <div class="note">Real event photos where available, otherwise one that captures the vibe. Your taps are saved on this device.</div>
     </div>
 
     <div class="pane" id="explore">
@@ -257,14 +266,15 @@
 
     <div class="pane" id="pa">
       <div class="ask">
-        <h3>What are you in the mood for?</h3>
-        <div class="as">Let's find something you'll love.</div>
+        <h3>Chat with your Social PA</h3>
+        <div class="as">Ask me anything — what's on, what a place is like, what's worth heading out for.</div>
         <div class="sgwrap">
-          <button class="sg">🎤 Find me somewhere to sing</button>
-          <button class="sg">🌙 Something social tonight</button>
-          <button class="sg">✨ Surprise me this weekend</button>
-          <button class="sg">🧘 Find a meditation group</button>
+          <button class="sg">🚀 Entrepreneur &amp; networking</button>
+          <button class="sg">🎬 Film screening or premiere</button>
+          <button class="sg">🤖 AI or tech talk</button>
+          <button class="sg">🎤 Live music or singing</button>
         </div>
+        <div class="chatthread" id="chatThread"></div>
         <div class="askbar">
           <input id="askin" placeholder="Ask your Social PA…">
           <button class="send" id="askbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -292,8 +302,8 @@
 /* ---------------- persistent store ---------------- */
 const SKEY='socialpa.v1';
 const DEFAULTS={
-  short:[], up:[], down:{}, booked:[], attended:{},
-  interests:['Singing & songwriting','Live music','Meditation & spirituality','Psychology & people','Cooking','Travel & adventure','Deep conversation'],
+  short:[], up:[], down:{}, booked:[], attended:{}, snap:{},
+  interests:['Entrepreneurship & startups','Networking & like-minded people','AI & technology','Film & cinema','Live music & singing','Courses & workshops','Premium events','Meditation & deep conversation'],
   noGo:['Braamfontein','Melville','CBD & dodgy areas','Christmas / religious','Dance classes'],
   sources:[
     {g:'🤝',n:'Meetup',b:'Social, spiritual, music & adventure groups'},
@@ -341,6 +351,25 @@ let EV={
  run:{cat:'RUN · WEEKLY',g:'🏃',grp:'adventure',img:'hike.jpg',going:'Weekly',ex:1,title:'Sunset Social Run Club',dow:'THU',dd:'03',dm:'DEC',time:'17:45',area:'Delta Park',price:'Free',desc:'Easy-paced 5k with a social drink after — all levels welcome. A regular crew you’ll start recognising week to week.',label:'View details',url:'https://www.meetup.com/find/za--johannesburg/',walkin:1,tags:['community']}
 };
 const key=e=>Object.keys(EV).find(k=>EV[k]===e);
+/* category stock image fallback (Option C: real photo when we have one, else closest vibe) */
+function stockImg(e){
+  const h=(((e&&e.cat)||'')+' '+((e&&e.title)||'')+' '+((e&&e.grp)||'')+' '+((e&&e.desc)||'')).toLowerCase();
+  if(/quiz|trivia/.test(h))return 'quiz.jpg';
+  if(/choir|sing|open ?mic|karaoke/.test(h))return 'openmic.jpg';
+  if(/picnic|market|meet ?& ?match/.test(h))return 'picnic.jpg';
+  if(/hike|walk|run |trail|outdoor/.test(h))return 'hike.jpg';
+  if(/party|dance floor|club|\bdj\b/.test(h))return 'party.jpg';
+  if(/band|live music|gig|concert|jazz|music/.test(h))return 'liveband.jpg';
+  const g=(e&&e.grp)||'';
+  if(g==='music')return 'liveband.jpg';
+  if(g==='adventure')return 'hike.jpg';
+  if(g==='social')return 'picnic.jpg';
+  return 'cafe.jpg';
+}
+/* snapshot an event when the user acts on it, so My Picks never depends on the live feed still carrying it */
+const SNAP_KEYS=['cat','g','grp','img','going','title','dow','dd','dm','time','area','price','desc','label','url','tags','walkin'];
+function snapshot(id){if(!store.snap)store.snap={};const e=EV[id];if(!e)return;const o={};SNAP_KEYS.forEach(k=>{if(e[k]!=null)o[k]=e[k];});store.snap[id]=o;}
+function ensureSnaps(){if(!store.snap)return;for(const id in store.snap){if(!EV[id])EV[id]=store.snap[id];}}
 function weekIds(){return Object.keys(EV).filter(k=>{try{const d=evDate(EV[k]);return d>=WEEKSTART&&d<=WEEKEND_;}catch(_){return false;}});}
 
 function ribbonFor(id,override){
@@ -354,8 +383,9 @@ function card(e, override, small, noacts){
   const id=key(e); const d=document.createElement('div');d.className='card';d.dataset.id=id;
   const rb=ribbonFor(id,override);
   const dn=store.down[id]; const bkd=has(store.booked,id); const att=!!(store.attended&&store.attended[id]);
+  const stock=IMG_BASE+stockImg(e); const img=e.img||stock;
   d.innerHTML=`<div class="hero">
-      <img src="${e.img}" alt="" onerror="this.closest('.hero').classList.add('noimg')">
+      <img src="${img}" data-stock="${stock}" alt="" onerror="if(this.dataset.fb){this.closest('.hero').classList.add('noimg')}else{this.dataset.fb=1;this.src=this.dataset.stock;}">
       <div class="scrim"></div><div class="glyph">${e.g}</div>
       <div class="pill">${e.g} ${e.cat}</div>
       <div class="going">👥 ${e.going}</div>
@@ -377,6 +407,7 @@ function card(e, override, small, noacts){
       <div class="fb ${dn?'show':''}">
         <div class="reasons">${['Too far','Wrong area','Wrong crowd','Not my kind of venue','Not my vibe','Wrong night','Can’t make it','Too pricey'].map(r=>`<div class="rchip ${dn&&dn.reasons&&dn.reasons.indexOf(r)>=0?'on':''}">${r}</div>`).join('')}</div>
         <textarea class="note-in" rows="2" placeholder="Tell me why, so next week's picks are sharper…">${dn&&dn.note?dn.note.replace(/</g,'&lt;'):''}</textarea>
+        <button class="fbsave" type="button">Save feedback</button>
       </div>`}
     </div>`;
   if(!noacts)wire(d,e,id);
@@ -384,25 +415,27 @@ function card(e, override, small, noacts){
 }
 function wire(d,e,id){
   const bmk=d.querySelector('.bmk'),thu=d.querySelector('.thu'),shr=d.querySelector('.shr'),nf=d.querySelector('.nf'),addn=d.querySelector('.addn'),mk=d.querySelector('.mk'),went=d.querySelector('.went'),fb=d.querySelector('.fb'),bk=d.querySelector('.book');
-  bmk.onclick=()=>{const on=toggle(store.short,id);bmk.classList.toggle('on',on);bmk.innerHTML=on?S.bmf:S.bm;save();refreshRibbon(d,id);onStateChange();toast(on?'Shortlisted · added to Calendar & My Picks':'Removed from shortlist');};
+  bmk.onclick=()=>{const on=toggle(store.short,id);if(on)snapshot(id);bmk.classList.toggle('on',on);bmk.innerHTML=on?S.bmf:S.bm;save();refreshRibbon(d,id);onStateChange();toast(on?'Shortlisted · added to Calendar & My Picks':'Removed from shortlist');};
   thu.onclick=()=>{const on=toggle(store.up,id);thu.classList.toggle('upon',on);thu.innerHTML=on?S.upf:S.up;save();toast(on?'👍 More like this':'Noted');};
   shr.onclick=()=>{const u=e.url;if(navigator.share){navigator.share({title:e.title,url:u}).catch(()=>{});}else{toast('Link ready to share');}};
   nf.onclick=()=>{fb.classList.toggle('show');};
   if(addn)addn.onclick=()=>fb.classList.toggle('show');
   if(went)went.onclick=()=>{
     const on=!store.attended[id];
-    if(on){store.attended[id]={post:null}; if(!has(store.booked,id))store.booked.push(id);}
+    if(on){store.attended[id]={post:null}; snapshot(id); if(!has(store.booked,id))store.booked.push(id);}
     else{delete store.attended[id];}
     went.classList.toggle('on',on);went.textContent=on?'🙌 Went':'🙌 I went';
     mk.classList.toggle('on',has(store.booked,id));mk.textContent=has(store.booked,id)?'✓ Booked':'✓ Mark as booked';
     save();onStateChange();toast(on?'Logged — nice one 🙌':'Removed from attended');};
   mk.onclick=()=>{const on=toggle(store.booked,id);
-    if(on){const i=store.short.indexOf(id);if(i>=0)store.short.splice(i,1);}
+    if(on){snapshot(id);const i=store.short.indexOf(id);if(i>=0)store.short.splice(i,1);}
     mk.classList.toggle('on',on);mk.textContent=on?'✓ Booked':'✓ Mark as booked';
     bmk.classList.toggle('on',has(store.short,id));bmk.innerHTML=has(store.short,id)?S.bmf:S.bm;
     save();refreshRibbon(d,id);onStateChange();toast(on?'Booked 🎉 · moved to Booked':'Booking removed');};
   fb.querySelectorAll('.rchip').forEach(c=>c.onclick=()=>{c.classList.toggle('on');saveDown(d,id);});
   fb.querySelector('.note-in').addEventListener('input',()=>saveDown(d,id));
+  const fbsave=d.querySelector('.fbsave');
+  if(fbsave)fbsave.onclick=()=>{saveDown(d,id);fb.classList.remove('show');toast('Thanks — noted ✓ I’ll sharpen your picks');};
   if(!e.walkin)bk.addEventListener('click',()=>{toast('Opening booking… tap ✓ Mark as booked once done');});
 }
 function saveDown(d,id){
@@ -584,7 +617,7 @@ function goTab(id){
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.id===id));
   document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));document.getElementById(id).classList.add('on');
   setHead(id);const sc=document.getElementById('scroll');sc.scrollTop=0;if(sc.scrollTo)sc.scrollTo(0,0);window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;
-  if(id==='cal')renderCalendar();else if(id==='picks')renderPicks();else if(id==='pa')renderPanels();else if(id==='foryou'){updateProg();loadLive();}
+  if(id==='cal')renderCalendar();else if(id==='picks')renderPicks();else if(id==='pa'){renderPanels();chatGreet();}else if(id==='foryou'){updateProg();loadLive();}
 }
 const tb=document.getElementById('tabbar');
 TABS.forEach(([id,lab])=>{const b=document.createElement('button');b.className='tab'+(id==='foryou'?' on':'');b.dataset.id=id;b.innerHTML=tabSvg[id]+lab;b.onclick=()=>goTab(id);tb.appendChild(b);});
@@ -593,7 +626,7 @@ TABS.forEach(([id,lab])=>{const b=document.createElement('button');b.className='
 const SHEET_ID='1bDhtRaCnqXkAkRh54zcXaDn-_dOXC6F5bLMeDilM45g';
 const LIVE_KEY='socialpa_live_v1';
 let LIVE={}; try{LIVE=JSON.parse(localStorage.getItem(LIVE_KEY)||'{}')||{};}catch(_){LIVE={};}
-function mergeLive(){try{Object.assign(EV,LIVE);}catch(_){}}
+function mergeLive(){try{Object.assign(EV,LIVE);}catch(_){} ensureSnaps();}
 function saveLive(){try{localStorage.setItem(LIVE_KEY,JSON.stringify(LIVE));}catch(_){}}
 let _liveOK=false,_lastFetch=0;
 function refreshAll(){try{renderForYou();}catch(_){}try{renderEx();}catch(_){}try{updateProg();}catch(_){}try{if(document.getElementById('cal').classList.contains('on'))renderCalendar();}catch(_){}}
@@ -627,11 +660,13 @@ function loadLive(force){
   });
 }
 
-/* one-time cleanup of seeded/invalid state */
-if(!store._v2){
-  Object.keys(store.attended||{}).forEach(id=>{ if(EV[id] && evDate(EV[id])>=_now) delete store.attended[id]; });
-  ['picnic','hike','lekker'].forEach(id=>{ const i=store.short.indexOf(id); if(i>=0)store.short.splice(i,1); });
-  store._v2=1; save();
+/* one-time: back-fill snapshots from baked-in data (runs before the live feed replaces EV, so booked/attended picks survive a feed refresh) + fold in the newer interests */
+if(!store._v3){
+  [...(store.booked||[]),...(store.short||[]),...Object.keys(store.attended||{})].forEach(id=>{ if(EV[id] && !(store.snap&&store.snap[id])) snapshot(id); });
+  const wantInt=['Entrepreneurship & startups','Networking & like-minded people','AI & technology','Film & cinema','Live music & singing','Courses & workshops','Premium events','Meditation & deep conversation'];
+  store.interests=store.interests||[];
+  wantInt.forEach(t=>{ if(store.interests.indexOf(t)<0) store.interests.push(t); });
+  store._v3=1; save();
 }
 
 /* init */
@@ -651,7 +686,7 @@ async function doSearch(q, st){
   const liked=(store.up||[]).map(id=>EV[id]&&EV[id].title).filter(Boolean);
   const disliked=Object.keys(store.down||{}).map(id=>EV[id]&&EV[id].title).filter(Boolean);
   try{
-    const r=await fetch('/api/search',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,liked,disliked})});
+    const r=await fetch('/api/search',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,liked,disliked,interests:(store.interests||[]),noGo:(store.noGo||[])})});
     const data=await r.json().catch(()=>({}));
     if(!r.ok){const m=data&&data.error?('Couldn’t search: '+data.error):'Search failed — try again.';setS(m,false);toast('Search failed — try again');_searching=false;return;}
     const evs=data.events||[];
@@ -674,12 +709,34 @@ async function doSearch(q, st){
   form.addEventListener('submit',async e=>{e.preventDefault();const q=(inp.value||'').trim();if(!q)return;btn.disabled=true;inp.disabled=true;await doSearch(q,st);inp.value='';btn.disabled=false;inp.disabled=false;});
 })();
 
-/* My PA hub — mood chips + ask box, same engine */
+/* My PA hub — conversational chat (ask anything; answers in-app, with live web search behind it) */
+const CHIPQ={
+ '🚀':'What entrepreneur, startup or networking events are coming up in Johannesburg where I could meet like-minded people?',
+ '🎬':'Any good film screenings, premieres or cinema events in Johannesburg over the next week or two?',
+ '🤖':'What AI, tech or innovation talks, meetups or short courses are happening in Johannesburg soon?',
+ '🎤':'Where can I go for live music or an open-mic singing night in Johannesburg this week?'
+};
+let _chatting=false, _chatGreeted=false; const chatHist=[];
+function fmtChat(t){t=String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  t=t.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+  t=t.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  t=t.replace(/(^|[\s(])(https?:\/\/[^\s)]+)/g,(m,p,u)=>p+'<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>');
+  return t.replace(/\n/g,'<br>');}
+function addBubble(who,html,temp){const th=document.getElementById('chatThread');if(!th)return{remove(){}};const b=document.createElement('div');b.className='bub '+who+(temp?' temp':'');b.innerHTML=html;th.appendChild(b);th.scrollTop=th.scrollHeight;return b;}
+function chatGreet(){if(_chatGreeted)return;_chatGreeted=true;addBubble('ai',fmtChat('Hi Ryan 👋 Ask me anything — what a venue’s like, what’s on this week, or what’s worth heading out for.'));}
+async function chatSend(q){q=(q||'').trim();if(!q||_chatting)return;_chatting=true;chatGreet();addBubble('me',fmtChat(q));const typing=addBubble('ai','<span class="dots">Thinking</span>',true);chatHist.push({role:'user',content:q});
+  try{
+    const ctx={interests:store.interests||[],noGo:store.noGo||[],favourites:(store.favourites||[]).map(f=>f.n)};
+    const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:chatHist.slice(-12),context:ctx})});
+    const data=await r.json().catch(()=>({}));typing.remove();
+    if(!r.ok||!data.reply){addBubble('ai',fmtChat(data&&data.error?('Hmm — '+data.error):'Couldn’t get an answer just now — try again.'));}
+    else{addBubble('ai',fmtChat(data.reply));chatHist.push({role:'assistant',content:data.reply});}
+  }catch(e){typing.remove();addBubble('ai',fmtChat('Couldn’t reach me just now — check your connection and try again.'));}
+  _chatting=false;}
 (function(){
-  const presets={'🎤':'karaoke or open-mic singing night in Johannesburg','🌙':'something social to do tonight in Johannesburg','✨':'a fun social surprise outing this weekend in Johannesburg','🧘':'a meditation, mindfulness or breathwork group in Johannesburg'};
-  document.querySelectorAll('.sg').forEach(s=>s.onclick=()=>{const emoji=s.textContent.trim().split(' ')[0];doSearch(presets[emoji]||s.textContent.replace(/^[^ ]+ /,''));});
+  document.querySelectorAll('.sg').forEach(s=>s.onclick=()=>{const emoji=s.textContent.trim().split(' ')[0];chatSend(CHIPQ[emoji]||s.textContent.replace(/^[^ ]+ /,''));});
   const ai=document.getElementById('askin'),ab=document.getElementById('askbtn');
-  function go(){const v=(ai&&ai.value||'').trim();if(v){doSearch(v);if(ai)ai.value='';}}
+  function go(){const v=(ai&&ai.value||'').trim();if(v){chatSend(v);if(ai)ai.value='';}}
   if(ab)ab.onclick=go;
   if(ai)ai.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
 })();
@@ -687,7 +744,18 @@ async function doSearch(q, st){
 /* PWA */
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 
-/* Notifications: tap the bell to grant permission + fire a local test */
+/* Notifications: tap the bell to grant permission, register for push (so I can nudge you when the app's closed), + fire a local test */
+const VAPID_PUBLIC='BCgkqSzKfwuWZCSNUVoEWU_cV-vdbGJJjiC5FCej8NA0E_HqCX7h3CFFcsE9KZOgckjLipHxeDpzmk-awfjao14';
+function urlB64(s){const pad='='.repeat((4-s.length%4)%4);const b=(s+pad).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(b);const arr=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i);return arr;}
+async function subscribePush(reg){
+  try{
+    if(!('PushManager'in window))return false;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(VAPID_PUBLIC)});
+    const r=await fetch('/api/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(sub)});
+    return r.ok;
+  }catch(e){return false;}
+}
 (function(){
   const bell=document.getElementById('bellBtn');
   if(!bell)return;
@@ -700,8 +768,9 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
       if(p==='denied'){toast('Blocked — turn on in iOS Settings → Notifications');return;}
       if(p!=='granted'){toast('Notifications not enabled');return;}
       const reg=await navigator.serviceWorker.ready;
-      await reg.showNotification('Social PA',{body:"Test nudge — you're all set. I'll remind you here.",icon:'icon-192.png',badge:'icon-192.png',data:{url:'./'}});
-      toast('Test notification sent 🔔');
+      const ok=await subscribePush(reg);
+      await reg.showNotification('Social PA',{body:ok?"You're set — I'll nudge you here to lock in your outings.":"Reminders on for this device. (Background nudges need the home-screen app.)",icon:'icon-192.png',badge:'icon-192.png',data:{url:'./'}});
+      toast(ok?'Nudges on 🔔 I can reach you now':'Test sent 🔔');
     }catch(e){toast('Could not send: '+(e&&e.message||e));}
   };
 })();

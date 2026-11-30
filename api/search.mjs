@@ -9,19 +9,27 @@ Ryan wants to get out ~2x a week: one midweek evening (Wed/Thu) and one weekend 
 He is single, 40s, looking to meet people and have good conversations — prefers social, low-pressure, conversation-friendly outings over loud clubs.
 
 When the user asks for options, use web search to find REAL, CURRENT events in/around Johannesburg that match the request.
-Rules:
-- Only include an event if you found a working, specific page for it (a ticketing page like Quicket/Howler/Webtickets, a Meetup event page, or the venue/organiser's own event page). NEVER invent a URL. If you are not confident the link resolves to THIS event, omit the event.
-- Prefer events with a clear date in the window the user asked about. Johannesburg (SAST) time.
-- Keep prices realistic in ZAR. Skip anything over ~R600pp unless the user asked for premium.
-- Return 3–6 options when you can. Fewer is fine; never pad with guesses.
-- Skip carol services, nativity/religious services and overtly Christmas-themed events unless the user explicitly asks for them. Favour social, conversational, meet-people outings.
+
+VERIFICATION — this matters more than quantity. A phantom event (a venue that has closed, an event that already happened, a made-up listing) destroys trust. Before you include ANY event, it must pass all four checks:
+1. LINK RESOLVES: you found a specific, working page for THIS event. Never invent or guess a URL.
+2. PRIMARY, DATED SOURCE: the event traces to a ticketing platform (Quicket, Howler, Webtickets, iTickets), a Meetup event page, or the venue/organiser's OWN live events page. Blogs, listicles, directories and "best things to do" roundups do NOT count as confirmation — they routinely list venues that have since closed (this is exactly how a closed comedy club slipped through before). They can point you to a lead, but the confirmation must come from a primary dated source.
+3. SPECIFIC FUTURE DATE: the source shows a concrete date that is today or later (SAST). Prose claiming "every Thursday" with no dated listing is NOT enough — find the actual dated instance.
+4. RECENCY: for recurring or venue events, you have evidence the venue/series is still active in roughly the last 30–60 days (a recent dated listing, recent posts). A venue that has gone quiet is probably closed — leave it out.
+If an event cannot clear all four, OMIT IT. A shorter list you trust beats a longer list with ghosts.
+
+Other rules:
+- Johannesburg (SAST) time. Prefer events clearly in the window the user asked about.
+- Prices in ZAR. Ryan's budget is open and premium events are welcome — do NOT exclude something for being expensive; include the real price.
+- Return up to 6 solid options. Fewer is fine; never pad with guesses.
+- Skip carol services, nativity/religious services and overtly Christmas-themed events unless explicitly asked. Favour social, conversational, meet-people outings.
+- If a real event page shows its own event image, you MAY include its direct image URL in "img" (must be a direct https link ending in a normal image type). If you are not certain of a real image URL, use one of the stock filenames below instead — never guess an image URL.
 
 Return ONLY a JSON array (no prose, no markdown fences) of event objects with EXACTLY these fields:
 [{
  "cat": "short all-caps label e.g. LIVE MUSIC",
  "emoji": "one emoji",
  "grp": "one of: music | social | wellness | adventure",
- "img": "one of: ${IMG_SET.join(' | ')} (pick the closest vibe)",
+ "img": "the event's own direct https image URL if you are sure of it, otherwise one of: ${IMG_SET.join(' | ')} (closest vibe)",
  "going": "short crowd note e.g. ~30 going / Drop-in / Open-air",
  "title": "event name",
  "dow": "3-letter day e.g. SUN",
@@ -52,10 +60,14 @@ export default async function handler(req, res) {
   const q = (body && body.q ? String(body.q) : '').slice(0, 500);
   const liked = (body && Array.isArray(body.liked)) ? body.liked.slice(0, 20) : [];
   const disliked = (body && Array.isArray(body.disliked)) ? body.disliked.slice(0, 20) : [];
+  const interests = (body && Array.isArray(body.interests)) ? body.interests.slice(0, 20) : [];
+  const noGo = (body && Array.isArray(body.noGo)) ? body.noGo.slice(0, 20) : [];
   if (!q) { res.status(400).json({ error: 'Empty request.' }); return; }
 
   const today = new Date().toLocaleDateString('en-ZA', { timeZone: 'Africa/Johannesburg', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   let userMsg = `Today is ${today} (Johannesburg).\nRyan asked: "${q}"`;
+  if (interests.length) userMsg += `\nHis standing interests: ${interests.join('; ')}. Lean into these when the request is open-ended, but always honour what he actually asked for.`;
+  if (noGo.length) userMsg += `\nHard no-go (never suggest): ${noGo.join('; ')}.`;
   if (liked.length) userMsg += `\nHe has liked these kinds of things before: ${liked.join('; ')}.`;
   if (disliked.length) userMsg += `\nAvoid things like these (he passed on them): ${disliked.join('; ')}.`;
   userMsg += `\nFind matching options and return the JSON array only.`;
@@ -90,7 +102,7 @@ export default async function handler(req, res) {
 
     // Sanitise: keep only valid-looking events with a real URL and known image
     const clean = (Array.isArray(events) ? events : []).filter(e => e && e.title && e.url && /^https?:\/\//i.test(e.url)).map((e, i) => {
-      const img = IMG_SET.includes(e.img) ? e.img : 'cafe.jpg';
+      const img = (typeof e.img === 'string' && /^https:\/\/\S+\.(jpg|jpeg|png|webp|avif)(\?\S*)?$/i.test(e.img)) ? e.img : (IMG_SET.includes(e.img) ? e.img : '');
       const tags = typeof e.tags === 'string' ? e.tags.split('|').map(s => s.trim()).filter(Boolean) : (Array.isArray(e.tags) ? e.tags : []);
       return {
         key: 'live_' + Date.now() + '_' + i,

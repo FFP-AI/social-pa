@@ -1,5 +1,5 @@
 /* Social PA service worker — offline cache + push-ready */
-const CACHE = 'socialpa-v4';
+const CACHE = 'socialpa-v5';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
   './logo.png', './icon-192.png', './icon-512.png', './icon-180.png',

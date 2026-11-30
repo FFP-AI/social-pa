@@ -1,1 +1,8 @@
-{ "cleanUrls": false, "trailingSlash": false }
+{
+  "cleanUrls": false,
+  "trailingSlash": false,
+  "crons": [
+    { "path": "/api/push", "schedule": "0 8 * * 3" },
+    { "path": "/api/push", "schedule": "0 7 * * 6" }
+  ]
+}
