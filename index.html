@@ -94,6 +94,7 @@
   .fbrow{display:flex;gap:16px;margin-top:12px;flex-wrap:wrap;}
   .fbrow span{font-size:12.5px;font-weight:700;color:var(--mut);display:inline-flex;align-items:center;gap:6px;}
   .fbrow .mk.on{color:#0784b8;}
+  .fbrow .went.on{color:#1FA97A;}
   .fb{margin-top:11px;display:none;} .fb.show{display:block;}
   .reasons{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px;}
   .rchip{font-size:11.5px;font-weight:700;padding:7px 11px;border-radius:999px;background:#f5f5fc;border:1px solid var(--line);color:var(--mut);}
@@ -210,8 +211,6 @@
       </form>
       <div id="askStatus" class="askstatus"></div>
       <div id="fySections"></div>
-      <div class="hint">🚫&nbsp;<span><b>3 hidden</b> — Loyiso Gola (Braamfontein), Karaoke Kong (Melville) and a carol service. Not your areas / not your thing.</span></div>
-      <div class="hint">🛰️&nbsp;<span><b>On my radar:</b> Lekker Chats, dinner-with-strangers tables and small conscious-connection groups — they appear here the moment a date drops.</span></div>
       <div class="note">Photos capture the vibe; the live app pulls each event's own photo. Your taps are saved on this device.</div>
     </div>
 
@@ -294,7 +293,7 @@
 /* ---------------- persistent store ---------------- */
 const SKEY='socialpa.v1';
 const DEFAULTS={
-  short:['picnic','hike','lekker'], up:[], down:{}, booked:[], attended:{quiz:{post:null}},
+  short:[], up:[], down:{}, booked:[], attended:{},
   interests:['Singing & songwriting','Live music','Meditation & spirituality','Psychology & people','Cooking','Travel & adventure','Deep conversation'],
   noGo:['Braamfontein','Melville','CBD & dodgy areas','Christmas / religious','Dance classes'],
   sources:[
@@ -355,7 +354,7 @@ function ribbonFor(id,override){
 function card(e, override, small, noacts){
   const id=key(e); const d=document.createElement('div');d.className='card';d.dataset.id=id;
   const rb=ribbonFor(id,override);
-  const dn=store.down[id]; const bkd=has(store.booked,id);
+  const dn=store.down[id]; const bkd=has(store.booked,id); const att=!!(store.attended&&store.attended[id]);
   d.innerHTML=`<div class="hero">
       <img src="${e.img}" alt="" onerror="this.closest('.hero').classList.add('noimg')">
       <div class="scrim"></div><div class="glyph">${e.g}</div>
@@ -375,7 +374,7 @@ function card(e, override, small, noacts){
         <button class="sq shr" aria-label="Share">${S.share}</button>
         <a class="book ${e.walkin?'secondary':''}" href="${e.url}" target="_blank" rel="noopener">${S.ticket} ${e.label} ${S.arr}</a>
       </div>
-      <div class="fbrow"><span class="nf">👎 Not for me</span><span class="addn">✎ Leave a note</span><span class="mk ${bkd?'on':''}">${bkd?'✓ Booked':'✓ Mark as booked'}</span></div>
+      <div class="fbrow"><span class="nf">👎 Not for me</span><span class="mk ${bkd?'on':''}">${bkd?'✓ Booked':'✓ Mark as booked'}</span><span class="went ${att?'on':''}">${att?'🙌 Went':'🙌 I went'}</span></div>
       <div class="fb ${dn?'show':''}">
         <div class="reasons">${['Too far','Wrong area','Wrong crowd','Not my kind of venue','Not my vibe','Wrong night','Can’t make it','Too pricey'].map(r=>`<div class="rchip ${dn&&dn.reasons&&dn.reasons.indexOf(r)>=0?'on':''}">${r}</div>`).join('')}</div>
         <textarea class="note-in" rows="2" placeholder="Tell me why, so next week's picks are sharper…">${dn&&dn.note?dn.note.replace(/</g,'&lt;'):''}</textarea>
@@ -385,12 +384,19 @@ function card(e, override, small, noacts){
   return d;
 }
 function wire(d,e,id){
-  const bmk=d.querySelector('.bmk'),thu=d.querySelector('.thu'),shr=d.querySelector('.shr'),nf=d.querySelector('.nf'),addn=d.querySelector('.addn'),mk=d.querySelector('.mk'),fb=d.querySelector('.fb'),bk=d.querySelector('.book');
+  const bmk=d.querySelector('.bmk'),thu=d.querySelector('.thu'),shr=d.querySelector('.shr'),nf=d.querySelector('.nf'),addn=d.querySelector('.addn'),mk=d.querySelector('.mk'),went=d.querySelector('.went'),fb=d.querySelector('.fb'),bk=d.querySelector('.book');
   bmk.onclick=()=>{const on=toggle(store.short,id);bmk.classList.toggle('on',on);bmk.innerHTML=on?S.bmf:S.bm;save();refreshRibbon(d,id);onStateChange();toast(on?'Shortlisted · added to Calendar & My Picks':'Removed from shortlist');};
   thu.onclick=()=>{const on=toggle(store.up,id);thu.classList.toggle('upon',on);thu.innerHTML=on?S.upf:S.up;save();toast(on?'👍 More like this':'Noted');};
   shr.onclick=()=>{const u=e.url;if(navigator.share){navigator.share({title:e.title,url:u}).catch(()=>{});}else{toast('Link ready to share');}};
   nf.onclick=()=>{fb.classList.toggle('show');};
-  addn.onclick=()=>fb.classList.toggle('show');
+  if(addn)addn.onclick=()=>fb.classList.toggle('show');
+  if(went)went.onclick=()=>{
+    const on=!store.attended[id];
+    if(on){store.attended[id]={post:null}; if(!has(store.booked,id))store.booked.push(id);}
+    else{delete store.attended[id];}
+    went.classList.toggle('on',on);went.textContent=on?'🙌 Went':'🙌 I went';
+    mk.classList.toggle('on',has(store.booked,id));mk.textContent=has(store.booked,id)?'✓ Booked':'✓ Mark as booked';
+    save();onStateChange();toast(on?'Logged — nice one 🙌':'Removed from attended');};
   mk.onclick=()=>{const on=toggle(store.booked,id);
     if(on){const i=store.short.indexOf(id);if(i>=0)store.short.splice(i,1);}
     mk.classList.toggle('on',on);mk.textContent=on?'✓ Booked':'✓ Mark as booked';
@@ -433,7 +439,15 @@ function renderForYou(){
 }
 
 /* EXPLORE */
-function exArr(w){return Object.values(EV).filter(e=>(e.tags||[]).includes(w)&&!isPast(e));}
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
+function exArr(w){
+  const all=Object.values(EV).filter(e=>!isPast(e));
+  let a;
+  if(w==='tonight')a=all.filter(e=>sameDay(evDate(e),_now));
+  else if(w==='weekend')a=all.filter(e=>bucketOf(e)==='weekend');
+  else a=all.filter(e=>(e.tags||[]).includes(w));
+  return a.sort((x,y)=>evDate(x)-evDate(y));
+}
 const exLabels={tonight:'Tonight',weekend:'This weekend',surprise:'Surprise me',community:'Recurring communities'};
 const CATS=['All','Music','Social','Wellness','Adventure','Classes'];
 let exWhen='tonight', exCat='all';
@@ -533,7 +547,7 @@ document.getElementById('askbtn').onclick=()=>{const v=document.getElementById('
 document.querySelectorAll('.sg').forEach(s=>s.onclick=()=>{document.getElementById('askin').value=s.textContent.replace(/^[^ ]+ /,'');toast('On it — searching your sources…');});
 
 /* progress + cross-view refresh */
-function updateProg(){const wk=weekIds();const n=Math.min(store.booked.filter(id=>wk.includes(id)).length,2);
+function updateProg(){const wk=weekIds();const done=[...new Set([...store.booked,...Object.keys(store.attended||{})])];const n=Math.min(done.filter(id=>wk.includes(id)).length,2);
   document.getElementById('cntN').textContent=n;
   document.getElementById('pseg0').classList.toggle('on',n>=1);
   document.getElementById('pseg1').classList.toggle('on',n>=2);
@@ -597,6 +611,13 @@ function loadLive(force){
     document.head.appendChild(s);
     setTimeout(fin,7000);
   });
+}
+
+/* one-time cleanup of seeded/invalid state */
+if(!store._v2){
+  Object.keys(store.attended||{}).forEach(id=>{ if(EV[id] && evDate(EV[id])>=_now) delete store.attended[id]; });
+  ['picnic','hike','lekker'].forEach(id=>{ const i=store.short.indexOf(id); if(i>=0)store.short.splice(i,1); });
+  store._v2=1; save();
 }
 
 /* init */
