@@ -35,7 +35,7 @@ Return ONLY a JSON array (no prose, no markdown fences) of event objects with EX
  "url": "the verified link",
  "tags": "pipe-separated from: tonight|weekend|community|surprise|music|social"
 }]
-If you genuinely find nothing solid, return [].`;
+If you genuinely find nothing solid, return []. If the request is gibberish, nonsensical, or not a real request for an outing, return [] — never pad with a generic fallback event.`;
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -102,7 +102,26 @@ export default async function handler(req, res) {
       };
     });
 
-    res.status(200).json({ events: clean, found: clean.length });
+    // Verify each link actually resolves — drop dead/404 links so they never reach the user.
+    async function linkOk(u) {
+      try {
+        const c = new AbortController();
+        const t = setTimeout(() => c.abort(), 5000);
+        const r = await fetch(u, { method: 'GET', redirect: 'follow', signal: c.signal, headers: { 'user-agent': 'Mozilla/5.0 (compatible; SocialPA/1.0)' } });
+        clearTimeout(t);
+        const fin = (r.url || u).toLowerCase();
+        if (r.status === 404 || r.status === 410) return false;           // dead
+        if (/\/errorpages\/|\/404(\.|\/|$)|\/error(s)?(\.|\/|$)/.test(fin)) return false; // redirected to an error page
+        return true; // 2xx/3xx pass; 403/406 anti-bot pages are treated as live (can't confirm dead)
+      } catch (_) { return false; } // network failure / timeout → drop
+    }
+    let verified = clean;
+    try {
+      const results = await Promise.all(clean.map(e => linkOk(e.url)));
+      verified = clean.filter((e, i) => results[i]);
+    } catch (_) { /* if the whole check errors, fall back to format-clean set */ }
+
+    res.status(200).json({ events: verified, found: verified.length });
   } catch (err) {
     res.status(500).json({ error: 'Request failed', detail: String(err && err.message || err) });
   }
