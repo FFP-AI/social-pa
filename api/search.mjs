@@ -14,6 +14,7 @@ Rules:
 - Prefer events with a clear date in the window the user asked about. Johannesburg (SAST) time.
 - Keep prices realistic in ZAR. Skip anything over ~R600pp unless the user asked for premium.
 - Return 3–6 options when you can. Fewer is fine; never pad with guesses.
+- Skip carol services, nativity/religious services and overtly Christmas-themed events unless the user explicitly asks for them. Favour social, conversational, meet-people outings.
 
 Return ONLY a JSON array (no prose, no markdown fences) of event objects with EXACTLY these fields:
 [{
@@ -59,7 +60,7 @@ export default async function handler(req, res) {
   if (disliked.length) userMsg += `\nAvoid things like these (he passed on them): ${disliked.join('; ')}.`;
   userMsg += `\nFind matching options and return the JSON array only.`;
 
-  const model = process.env.MODEL || 'claude-sonnet-4-5';
+  const model = process.env.MODEL || 'claude-sonnet-5-5';
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
