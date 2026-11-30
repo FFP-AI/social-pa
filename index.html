@@ -424,7 +424,7 @@ function applyRec(){['picnic','lekker','linden','quiz'].forEach(k=>{if(EV[k])EV[
 applyRec();
 function renderForYou(){
   const groups=[['week','This Week','weeknight pick',true],['weekend','This Weekend','weekend pick',true],['next','Next Week','planning ahead',false],['future','Future','on the radar',false]];
-  const reals=Object.values(EV).filter(e=>!e.ex&&!isPast(e));
+  const reals=Object.values(EV).filter(e=>!e.ex&&!isPast(e)&&!blocked(e));
   const byB={week:[],weekend:[],next:[],future:[]};
   reals.forEach(e=>byB[bucketOf(e)].push(e));
   Object.values(byB).forEach(a=>a.sort((x,y)=>evDate(x)-evDate(y)));
@@ -440,7 +440,7 @@ function renderForYou(){
 /* EXPLORE */
 function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
 function exArr(w){
-  const all=Object.values(EV).filter(e=>!isPast(e));
+  const all=Object.values(EV).filter(e=>!isPast(e)&&!blocked(e));
   let a;
   if(w==='tonight')a=all.filter(e=>sameDay(evDate(e),_now));
   else if(w==='weekend')a=all.filter(e=>bucketOf(e)==='weekend');
@@ -471,6 +471,16 @@ const WEEKSTART=new Date(_now);WEEKSTART.setDate(_now.getDate()-((_dow+6)%7));
 const WEEKEND_=new Date(WEEKSTART);WEEKEND_.setDate(WEEKSTART.getDate()+6);
 function evDate(e){const y=_now.getFullYear(),mo=MO[e.dm]||0,dd=parseInt(e.dd,10)||1;let d=new Date(y,mo,dd);if((_now-d)>1000*60*60*24*180)d=new Date(y+1,mo,dd);return d;}
 function isPast(e){return evDate(e)<_now;}
+function blocked(e){
+  const hay=((e.area||'')+' '+(e.cat||'')+' '+(e.title||'')+' '+(e.grp||'')+' '+(e.desc||'')).toLowerCase();
+  return (store.noGo||[]).some(ng=>{const t=(ng||'').toLowerCase();
+    if(t.includes('braamfontein'))return hay.includes('braamfontein');
+    if(t.includes('melville'))return hay.includes('melville');
+    if(t.includes('cbd'))return hay.includes(' cbd')||hay.includes('downtown');
+    if(t.includes('christmas')||t.includes('religious'))return hay.includes('christmas')||hay.includes('carol')||hay.includes('nativity')||hay.includes('church service');
+    if(t.includes('dance'))return hay.includes('dance class');
+    return false;});
+}
 function bucketOf(e){const d=evDate(e);if(d<SAT)return 'week';if(d<=SUN)return 'weekend';if(d<=NEXTSUN)return 'next';return 'future';}
 function allOnDay(dd){return Object.values(EV).filter(e=>e.dm==='DEC'&&parseInt(e.dd,10)===dd).sort((a,b)=>a.time<b.time?-1:1);}
 function dayStatus(dd){const evs=allOnDay(dd);if(!evs.length)return null;if(evs.some(e=>has(store.booked,key(e))))return 'book';if(evs.some(e=>has(store.short,key(e))))return 'short';return 'open';}
@@ -619,6 +629,7 @@ if(!store._v2){
 
 /* init */
 mergeLive();
+try{const order=['tonight','weekend','community','surprise'];const pick=order.find(w=>exArr(w).length)||'weekend';exWhen=pick;document.querySelectorAll('.qc').forEach(z=>z.classList.toggle('on',z.dataset.x===pick));}catch(_){}
 renderForYou();renderEx();updateProg();setHead('foryou');
 loadLive(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadLive();});
