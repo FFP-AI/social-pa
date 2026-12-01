@@ -102,28 +102,33 @@ export default async function handler(req, res) {
 
   const model = process.env.MODEL || 'claude-sonnet-5-5';
   try {
+    const API = 'https://api.anthropic.com/v1/messages';
+    const HED = { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' };
+    const getText = (d) => { let t = ''; if (d && Array.isArray(d.content)) for (const b of d.content) if (b.type === 'text') t += b.text; return t.trim(); };
     const convo = messages.slice();
     let finalData = null;
-    for (let hop = 0; hop < 4; hop++) {
-      const r = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-        body: JSON.stringify({
-          model, max_tokens: 1536, system: sys,
-          tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }],
-          messages: convo
-        })
-      });
+    for (let hop = 0; hop < 6; hop++) {
+      const payload = { model, max_tokens: 1536, system: sys, messages: convo };
+      if (hop < 5) payload.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }]; // last hop: no tools, force a written answer
+      const r = await fetch(API, { method: 'POST', headers: HED, body: JSON.stringify(payload) });
       const data = await r.json();
       if (!r.ok) { res.status(502).json({ error: 'AI error', detail: data && data.error ? data.error.message : r.status }); return; }
       finalData = data;
-      // web search can return a partial turn (stop_reason "pause_turn") — feed it back to continue
+      // web search can return a partial turn (stop_reason "pause_turn") — feed it back to continue searching
       if (data.stop_reason === 'pause_turn' && Array.isArray(data.content)) { convo.push({ role: 'assistant', content: data.content }); continue; }
       break;
     }
-    let text = '';
-    if (finalData && Array.isArray(finalData.content)) for (const b of finalData.content) if (b.type === 'text') text += b.text;
-    text = text.trim();
+    let text = getText(finalData);
+    if (!text && finalData && Array.isArray(finalData.content)) {
+      // searched long and ended without writing an answer — ask once more, no tools, from what it already has
+      convo.push({ role: 'assistant', content: finalData.content });
+      convo.push({ role: 'user', content: 'Answer now in plain text from what you already found — do not search again. Keep it short, and include the @@EVENTS@@ block if you have concrete events.' });
+      try {
+        const r2 = await fetch(API, { method: 'POST', headers: HED, body: JSON.stringify({ model, max_tokens: 1536, system: sys, messages: convo }) });
+        const d2 = await r2.json();
+        if (r2.ok) { finalData = d2; text = getText(d2); }
+      } catch (_) {}
+    }
 
     let reply = text, events = [];
     const idx = text.indexOf('@@EVENTS@@');
