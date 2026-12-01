@@ -262,7 +262,7 @@
       <div class="subtabs" id="pkTabs">
         <button class="st on" data-k="short">Shortlisted</button>
         <button class="st" data-k="booked">Booked</button>
-        <button class="st" data-k="attended">Attended</button>
+        <button class="st" data-k="past">Past</button>
         <button class="st" data-k="fav">Favourites</button>
       </div>
       <div id="pkBody"></div>
@@ -549,7 +549,7 @@ function dayStatusD(d){const evs=evOnDate(d);if(!evs.length)return null;if(evs.s
 const MNF=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DNF=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function dayNameD(d){return DNF[d.getDay()]+' '+d.getDate()+' '+MNF[d.getMonth()];}
-function planned(){const ids=[...new Set([...store.booked,...store.short])].filter(id=>!disliked(id));
+function planned(){const ids=[...new Set([...store.booked,...store.short])].filter(id=>!disliked(id)&&EV[id]&&!isPast(EV[id]));
   return ids.map(id=>{const e=EV[id];if(!e)return null;return{id,e,date:evDate(e),status:has(store.booked,id)?{t:'CONFIRMED BOOKING',c:'book'}:{t:'SHORTLISTED',c:'short'}};}).filter(Boolean).sort((a,b)=>a.date-b.date);}
 let selDate=null, mSelD=null;
 function dotCol(st){return st==='book'?'var(--blue)':st==='short'?'var(--purple)':st==='open'?'#c3c8da':'';}
@@ -585,20 +585,23 @@ document.getElementById('vMo').onclick=()=>{document.getElementById('vMo').class
 /* MY PICKS */
 let pkTab='short';
 function renderPicks(){const b=document.getElementById('pkBody');
-  if(pkTab==='short')render(b,store.short.map(id=>EV[id]).filter(Boolean),{t:'SHORTLISTED',c:'short'},true);
-  else if(pkTab==='booked'){const ids=store.booked.filter(id=>EV[id]);b.innerHTML='';if(!ids.length){b.innerHTML='<div class="empty"><p>Nothing booked yet.</p></div>';}
+  if(pkTab==='short')render(b,store.short.map(id=>EV[id]).filter(e=>e&&!isPast(e)),{t:'SHORTLISTED',c:'short'},true);
+  else if(pkTab==='booked'){const ids=store.booked.filter(id=>EV[id]&&!isPast(EV[id]));b.innerHTML='';if(!ids.length){b.innerHTML='<div class="empty"><p>Nothing booked yet — your upcoming bookings show here.</p></div>';}
     ids.forEach(id=>{const c=card(EV[id],{t:'CONFIRMED BOOKING',c:'book'},true);const row=document.createElement('div');row.className='pe';row.style.padding='0 16px 16px';
-      row.innerHTML='<div class="pechip">✓ I went — move to Attended</div>';
-      row.querySelector('.pechip').onclick=()=>{store.attended[id]=store.attended[id]||{post:null};const i=store.booked.indexOf(id);if(i>=0)store.booked.splice(i,1);save();onStateChange();renderPicks();toast('Moved to Attended');};
+      row.innerHTML='<div class="pechip">✓ I went</div>';
+      row.querySelector('.pechip').onclick=()=>{store.attended[id]=store.attended[id]||{post:null};const i=store.booked.indexOf(id);if(i>=0)store.booked.splice(i,1);save();onStateChange();renderPicks();toast('Logged — it\'s in Past');};
       c.querySelector('.body').appendChild(row);b.appendChild(c);});}
-  else if(pkTab==='attended'){const ids=Object.keys(store.attended);b.innerHTML='';if(!ids.length){b.innerHTML='<div class="empty"><p>Nothing attended yet.</p></div>';}
-    ids.forEach(id=>{if(!EV[id])return;const c=card(EV[id],{t:'ATTENDED',c:'att'},true,true);
+  else if(pkTab==='past'){
+    const ids=[...new Set([...store.booked.filter(id=>EV[id]&&isPast(EV[id])),...store.short.filter(id=>EV[id]&&isPast(EV[id])),...Object.keys(store.attended).filter(id=>EV[id])])];
+    ids.sort((a,b2)=>evDate(EV[b2])-evDate(EV[a]));
+    b.innerHTML='';if(!ids.length){b.innerHTML='<div class="empty"><p>No past outings yet — once an event\'s date passes it archives here, so you can always look back.</p></div>';}
+    ids.forEach(id=>{const att=!!(store.attended&&store.attended[id]);const c=card(EV[id],{t:att?'ATTENDED':'PAST',c:att?'att':'book'},true,true);
       const opts=['Loved it','Enjoyed it','It was OK','Not for me'];const cur=(store.attended[id]||{}).post;
       const pe=document.createElement('div');pe.className='pe';pe.style.padding='0 16px 16px';
-      pe.innerHTML=opts.map(o=>`<div class="pechip ${cur===o?'on':''}">${o==='Loved it'?'😍':o==='Enjoyed it'?'🙂':o==='It was OK'?'😐':'👎'} ${o}</div>`).join('');
-      pe.querySelectorAll('.pechip').forEach((ch,i)=>ch.onclick=()=>{store.attended[id].post=opts[i];save();renderPicks();toast('Thanks — noted');});
+      pe.innerHTML=(att?'':'<div style="font-size:12px;font-weight:800;color:var(--mut);margin-bottom:6px">Did you go? Log how it was:</div>')+opts.map(o=>`<div class="pechip ${cur===o?'on':''}">${o==='Loved it'?'😍':o==='Enjoyed it'?'🙂':o==='It was OK'?'😐':'👎'} ${o}</div>`).join('');
+      pe.querySelectorAll('.pechip').forEach((ch,i)=>ch.onclick=()=>{store.attended[id]=store.attended[id]||{post:null};store.attended[id].post=opts[i];save();renderPicks();toast('Thanks — noted');});
       c.querySelector('.body').appendChild(pe);b.appendChild(c);});
-    const n=document.createElement('div');n.className='note';n.textContent='Post-event feedback is optional — I never assume you went just because you booked';b.appendChild(n);}
+    const n=document.createElement('div');n.className='note';n.textContent='Your history — everything you booked or went to, kept so you can always refer back.';b.appendChild(n);}
   else{b.innerHTML=store.favourites.map((f,i)=>`<div class="favrow"><div class="fi">${f.g}</div><div class="fm"><b>${f.n}</b><span>${f.b}</span></div><span class="star" data-i="${i}">★</span></div>`).join('')+'<div class="note">Favourites nudge discovery toward more from these organisers, venues & communities</div>';
     b.querySelectorAll('.star').forEach(s=>s.onclick=()=>{store.favourites.splice(+s.dataset.i,1);save();renderPicks();toast('Removed from favourites');});}
 }
