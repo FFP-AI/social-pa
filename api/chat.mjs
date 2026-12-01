@@ -9,7 +9,7 @@ Ryan is single, in his 40s, runs a busy production company, and is trying to get
 
 How to answer:
 - Be concise and conversational — this is a phone chat, not an essay. A few short sentences or a tight list. British English, South African context, prices in ZAR, times in SAST.
-- Use web search for anything current or factual: whether a venue is open, what's on this week, ticket prices, what a place is like now. Do NOT answer current facts from memory — look them up.
+- Use web search for anything current or factual: whether a venue is open, what's on this week, ticket prices, what a place is like now. Do NOT answer current facts from memory — look them up. Search efficiently — a few focused searches, not dozens. If the request has several parts, cover the main one or two well; if something can't be confirmed quickly, say so briefly and move on rather than searching endlessly. Always finish with a written answer.
 - Never invent venues, events or links. If you give a link, it must be one you actually found. If something has closed or you can't confirm it, say so plainly rather than guessing.
 - If he asks about a place (e.g. "what's Tiger's Milk like?"), give a genuinely useful read: the vibe, who goes, what it's good for, any standing nights, and whether it suits him — based on current info.
 - When suggesting outings, lean into his interests but honour what he actually asked. Avoid his no-go list. It's fine to suggest he add something to the app via the "Ask for more" bar on the home screen.
@@ -107,9 +107,9 @@ export default async function handler(req, res) {
     const getText = (d) => { let t = ''; if (d && Array.isArray(d.content)) for (const b of d.content) if (b.type === 'text') t += b.text; return t.trim(); };
     const convo = messages.slice();
     let finalData = null;
-    for (let hop = 0; hop < 6; hop++) {
+    for (let hop = 0; hop < 8; hop++) {
       const payload = { model, max_tokens: 1536, system: sys, messages: convo };
-      if (hop < 5) payload.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }]; // last hop: no tools, force a written answer
+      if (hop < 7) payload.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 4 }]; // last hop: no tools, force a written answer
       const r = await fetch(API, { method: 'POST', headers: HED, body: JSON.stringify(payload) });
       const data = await r.json();
       if (!r.ok) { res.status(502).json({ error: 'AI error', detail: data && data.error ? data.error.message : r.status }); return; }
@@ -119,15 +119,20 @@ export default async function handler(req, res) {
       break;
     }
     let text = getText(finalData);
-    if (!text && finalData && Array.isArray(finalData.content)) {
-      // searched long and ended without writing an answer — ask once more, no tools, from what it already has
-      convo.push({ role: 'assistant', content: finalData.content });
-      convo.push({ role: 'user', content: 'Answer now in plain text from what you already found — do not search again. Keep it short, and include the @@EVENTS@@ block if you have concrete events.' });
-      try {
-        const r2 = await fetch(API, { method: 'POST', headers: HED, body: JSON.stringify({ model, max_tokens: 1536, system: sys, messages: convo }) });
-        const d2 = await r2.json();
-        if (r2.ok) { finalData = d2; text = getText(d2); }
-      } catch (_) {}
+    if (!text && finalData) {
+      if (finalData.stop_reason === 'pause_turn') {
+        // still mid-search at the cap — can't safely force a no-tool turn; guide to a tighter ask
+        text = "That's a lot to pull in one go. Ask me one at a time — e.g. “karaoke or singing nights this week”, then “business networking events” — and I'll nail each.";
+      } else if (Array.isArray(finalData.content)) {
+        // ended without writing an answer — ask once more, no tools, from what it already has
+        convo.push({ role: 'assistant', content: finalData.content });
+        convo.push({ role: 'user', content: 'Answer now in plain text from what you already found — do not search again. Keep it short, and include the @@EVENTS@@ block if you have concrete events.' });
+        try {
+          const r2 = await fetch(API, { method: 'POST', headers: HED, body: JSON.stringify({ model, max_tokens: 1536, system: sys, messages: convo }) });
+          const d2 = await r2.json();
+          if (r2.ok) { finalData = d2; text = getText(d2); }
+        } catch (_) {}
+      }
     }
 
     let reply = text, events = [];
