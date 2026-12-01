@@ -544,12 +544,12 @@ function fmtTime(t){
   return t||'Time TBC';
 }
 function bucketOf(e){const d=evDate(e);if(d<SAT)return 'week';if(d<=SUN)return 'weekend';if(d<=NEXTSUN)return 'next';return 'future';}
-function evOnDate(d){return Object.values(EV).filter(e=>!blocked(e)&&sameDay(evDate(e),d)).sort((a,b)=>((a.time||'')<(b.time||'')?-1:1));}
+function evOnDate(d){return Object.keys(EV).filter(k=>{const e=EV[k];return e&&!blocked(e)&&!disliked(k)&&sameDay(evDate(e),d);}).map(k=>EV[k]).sort((a,b)=>((a.time||'')<(b.time||'')?-1:1));}
 function dayStatusD(d){const evs=evOnDate(d);if(!evs.length)return null;if(evs.some(e=>has(store.booked,key(e))))return 'book';if(evs.some(e=>has(store.short,key(e))))return 'short';return 'open';}
 const MNF=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DNF=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 function dayNameD(d){return DNF[d.getDay()]+' '+d.getDate()+' '+MNF[d.getMonth()];}
-function planned(){const ids=[...new Set([...store.booked,...store.short])];
+function planned(){const ids=[...new Set([...store.booked,...store.short])].filter(id=>!disliked(id));
   return ids.map(id=>{const e=EV[id];if(!e)return null;return{id,e,date:evDate(e),status:has(store.booked,id)?{t:'CONFIRMED BOOKING',c:'book'}:{t:'SHORTLISTED',c:'short'}};}).filter(Boolean).sort((a,b)=>a.date-b.date);}
 let selDate=null, mSelD=null;
 function dotCol(st){return st==='book'?'var(--blue)':st==='short'?'var(--purple)':st==='open'?'#c3c8da':'';}
