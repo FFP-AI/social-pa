@@ -53,12 +53,6 @@
   .askbar button{flex:0 0 auto;width:46px;height:46px;border:none;border-radius:15px;background:linear-gradient(135deg,#7b5cff,#b068ff);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(123,92,255,.35);cursor:pointer;}
   .askbar button svg{width:20px;height:20px;}
   .askbar button:disabled{opacity:.5;}
-  #askForm{background:linear-gradient(135deg,rgba(123,92,255,.11),rgba(176,104,255,.07));border:1.5px solid rgba(123,92,255,.22);border-radius:20px;padding:7px 7px 7px 12px;box-shadow:0 12px 30px rgba(123,92,255,.15);}
-  #askForm .askspark{flex:0 0 auto;width:22px;height:22px;color:var(--purple);display:flex;align-items:center;justify-content:center;}
-  #askForm .askspark svg{width:20px;height:20px;}
-  #askForm input{font-weight:600;box-shadow:0 4px 12px rgba(17,27,58,.07);}
-  #askForm button{width:50px;height:50px;border-radius:16px;box-shadow:0 10px 22px rgba(123,92,255,.45);transition:transform .12s ease,box-shadow .12s ease;}
-  #askForm button:active{transform:scale(.9);box-shadow:0 6px 14px rgba(123,92,255,.4);}
   .askstatus{min-height:0;color:var(--mut);font-size:12.5px;margin:2px 2px 10px;}
   .askstatus.on{min-height:18px;margin-bottom:12px;}
   .askstatus .dots::after{content:'';animation:dots 1.3s steps(4,end) infinite;}
@@ -191,7 +185,13 @@
   .bub.ai{align-self:flex-start;background:#f3f1fb;color:var(--ink);border-bottom-left-radius:5px;}
   .bub.ai a{color:var(--purple);font-weight:700;word-break:break-all;}
   .bub.temp{opacity:.65;}
-  .bub .dots::after{content:'';animation:dots 1.3s steps(4,end) infinite;}
+  .bub .dots::after{content:'…';}
+  .addrow{display:flex;flex-direction:column;gap:7px;align-self:flex-start;max-width:94%;margin:1px 0 4px;}
+  .addbtn{text-align:left;border:1px solid rgba(123,92,255,.3);background:rgba(123,92,255,.08);color:var(--purple);font:inherit;font-weight:700;font-size:13px;padding:10px 13px;border-radius:13px;line-height:1.35;}
+  .addbtn b{font-weight:800;}
+  .addbtn span{display:block;font-weight:700;font-size:11px;color:var(--mut);margin-top:3px;}
+  .addbtn.added{background:rgba(42,181,115,.12);border-color:rgba(42,181,115,.4);color:#1c8a52;}
+  .addbtn:active{transform:scale(.98);}
 </style>
 </head>
 <body>
@@ -217,14 +217,6 @@
         </div>
         <div class="psub" id="capt">Make time for the good stuff.</div>
       </div>
-      <form id="askForm" class="askbar" autocomplete="off">
-        <span class="askspark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.8c.5 5 2.4 6.9 7.4 7.4-5 .5-6.9 2.4-7.4 7.4-.5-5-2.4-6.9-7.4-7.4 5-.5 6.9-2.4 7.4-7.4z"/></svg></span>
-        <input id="askIn" type="text" placeholder="Ask for more — e.g. outdoors Sunday" />
-        <button type="submit" id="askBtn" aria-label="Find options">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </button>
-      </form>
-      <div id="askStatus" class="askstatus"></div>
       <div id="fySections"></div>
       <div class="note">Real event photos where available, otherwise one that captures the vibe. Your taps are saved on this device.</div>
     </div>
@@ -411,7 +403,7 @@ function card(e, override, small, noacts){
         <a class="book ${e.walkin?'secondary':''}" href="${e.url}" target="_blank" rel="noopener">${S.ticket} ${e.label} ${S.arr}</a>
       </div>
       <div class="fbrow"><span class="nf">👎 Not for me</span><span class="mk ${bkd?'on':''}">${bkd?'✓ Booked':'✓ Mark as booked'}</span><span class="went ${att?'on':''}">${att?'🙌 Went':'🙌 I went'}</span></div>
-      <div class="fb ${dn?'show':''}">
+      <div class="fb">
         <div class="reasons">${['Too far','Wrong area','Wrong crowd','Not my kind of venue','Not my vibe','Wrong night','Can’t make it','Too pricey'].map(r=>`<div class="rchip ${dn&&dn.reasons&&dn.reasons.indexOf(r)>=0?'on':''}">${r}</div>`).join('')}</div>
         <textarea class="note-in" rows="2" placeholder="Tell me why, so next week's picks are sharper…">${dn&&dn.note?dn.note.replace(/</g,'&lt;'):''}</textarea>
         <button class="fbsave" type="button">Save feedback</button>
@@ -442,7 +434,16 @@ function wire(d,e,id){
   fb.querySelectorAll('.rchip').forEach(c=>c.onclick=()=>{c.classList.toggle('on');saveDown(d,id);});
   fb.querySelector('.note-in').addEventListener('input',()=>saveDown(d,id));
   const fbsave=d.querySelector('.fbsave');
-  if(fbsave)fbsave.onclick=()=>{saveDown(d,id);fb.classList.remove('show');toast('Thanks — noted ✓ I’ll sharpen your picks');};
+  if(fbsave)fbsave.onclick=()=>{
+    saveDown(d,id);
+    if(!store.down[id])store.down[id]={reasons:[],note:''};
+    const si=store.short.indexOf(id); if(si>=0)store.short.splice(si,1);
+    save(); fb.classList.remove('show');
+    d.style.overflow='hidden'; d.style.maxHeight=d.offsetHeight+'px'; d.style.transition='opacity .22s ease, transform .22s ease, max-height .3s ease, margin .3s ease';
+    requestAnimationFrame(()=>{d.style.opacity='0';d.style.transform='scale(.97)';d.style.maxHeight='0';d.style.marginBottom='0';});
+    setTimeout(()=>{try{d.remove();}catch(_){} try{refreshAll();}catch(_){} try{updateProg();}catch(_){}},300);
+    toast('Got it — hidden from your list ✓');
+  };
   if(!e.walkin)bk.addEventListener('click',()=>{toast('Opening booking… tap ✓ Mark as booked once done');});
 }
 function saveDown(d,id){
@@ -464,7 +465,7 @@ function applyRec(){['picnic','lekker','linden','quiz'].forEach(k=>{if(EV[k])EV[
 applyRec();
 function renderForYou(){
   const groups=[['week','This Week','weeknight pick',true],['weekend','This Weekend','weekend pick',true],['next','Next Week','planning ahead',false],['future','Future','on the radar',false]];
-  const reals=Object.values(EV).filter(e=>!e.ex&&!isPast(e)&&!blocked(e));
+  const reals=Object.keys(EV).filter(k=>{const e=EV[k];return e&&!e.ex&&!isPast(e)&&!blocked(e)&&!disliked(k);}).map(k=>EV[k]);
   const byB={week:[],weekend:[],next:[],future:[]};
   reals.forEach(e=>byB[bucketOf(e)].push(e));
   Object.values(byB).forEach(a=>a.sort((x,y)=>evDate(x)-evDate(y)));
@@ -480,7 +481,7 @@ function renderForYou(){
 /* EXPLORE */
 function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
 function exArr(w){
-  const all=Object.values(EV).filter(e=>!isPast(e)&&!blocked(e));
+  const all=Object.keys(EV).filter(k=>{const e=EV[k];return e&&!isPast(e)&&!blocked(e)&&!disliked(k);}).map(k=>EV[k]);
   let a;
   if(w==='today')a=all.filter(e=>sameDay(evDate(e),_now));
   else if(w==='week')a=all.filter(e=>{const d=evDate(e);return d>=_now&&d<=WEEKEND_;});
@@ -516,6 +517,7 @@ const WEEKSTART=new Date(_now);WEEKSTART.setDate(_now.getDate()-((_dow+6)%7));
 const WEEKEND_=new Date(WEEKSTART);WEEKEND_.setDate(WEEKSTART.getDate()+6);
 function evDate(e){const y=_now.getFullYear(),mo=MO[e.dm]||0,dd=parseInt(e.dd,10)||1;let d=new Date(y,mo,dd);if((_now-d)>1000*60*60*24*180)d=new Date(y+1,mo,dd);return d;}
 function isPast(e){return evDate(e)<_now;}
+function disliked(id){return !!(store.down&&store.down[id]);}
 function blocked(e){
   const hay=((e.area||'')+' '+(e.cat||'')+' '+(e.title||'')+' '+(e.grp||'')+' '+(e.desc||'')).toLowerCase();
   return (store.noGo||[]).some(ng=>{const t=(ng||'').toLowerCase();
@@ -714,12 +716,6 @@ async function doSearch(q, st){
   _searching=false;
 }
 
-/* For You "Ask for more" bar */
-(function(){
-  const form=document.getElementById('askForm'),inp=document.getElementById('askIn'),btn=document.getElementById('askBtn'),st=document.getElementById('askStatus');
-  if(!form)return;
-  form.addEventListener('submit',async e=>{e.preventDefault();const q=(inp.value||'').trim();if(!q)return;btn.disabled=true;inp.disabled=true;await doSearch(q,st);inp.value='';btn.disabled=false;inp.disabled=false;});
-})();
 
 /* My PA hub — conversational chat (ask anything; answers in-app, with live web search behind it) */
 const CHIPQ={
@@ -742,9 +738,32 @@ async function chatSend(q){q=(q||'').trim();if(!q||_chatting)return;_chatting=tr
     const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:chatHist.slice(-12),context:ctx})});
     const data=await r.json().catch(()=>({}));typing.remove();
     if(!r.ok||!data.reply){addBubble('ai',fmtChat(data&&data.error?('Hmm — '+data.error):'Couldn’t get an answer just now — try again.'));}
-    else{addBubble('ai',fmtChat(data.reply));chatHist.push({role:'assistant',content:data.reply});}
+    else{addBubble('ai',fmtChat(data.reply));chatHist.push({role:'assistant',content:data.reply});
+      if(Array.isArray(data.events)&&data.events.length)addEventChips(data.events);}
   }catch(e){typing.remove();addBubble('ai',fmtChat('Couldn’t reach me just now — check your connection and try again.'));}
   _chatting=false;}
+function addEventChips(events){
+  const th=document.getElementById('chatThread'); if(!th)return;
+  const wrap=document.createElement('div'); wrap.className='addrow';
+  events.forEach(ev=>{
+    const have=!!EV[ev.key]||has(store.short,ev.key)||has(store.booked,ev.key);
+    const b=document.createElement('button'); b.className='addbtn'+(have?' added':''); if(have)b.disabled=true;
+    const when=(ev.dow&&ev.dd&&ev.dm)?('<span>'+ev.dow+' '+ev.dd+' '+ev.dm+(ev.time?' · '+ev.time:'')+(ev.area?' · '+ev.area:'')+'</span>'):'';
+    b.innerHTML=(have?'✓ Added — ':'')+'<b>'+String(ev.title||'').replace(/</g,'&lt;')+'</b>'+when;
+    b.onclick=()=>addChatEvent(ev,b);
+    wrap.appendChild(b);
+  });
+  th.appendChild(wrap); th.scrollTop=th.scrollHeight;
+}
+function addChatEvent(ev,btn){
+  if(!ev||!ev.key)return;
+  LIVE[ev.key]=ev; saveLive(); mergeLive();
+  if(!has(store.short,ev.key)&&!has(store.booked,ev.key))store.short.push(ev.key);
+  snapshot(ev.key); if(store.down)delete store.down[ev.key]; save();
+  try{refreshAll();}catch(_){} try{updateProg();}catch(_){}
+  if(btn){btn.classList.add('added');btn.disabled=true;btn.innerHTML='✓ Added — <b>'+String(ev.title||'').replace(/</g,'&lt;')+'</b>';}
+  toast('Added ✓ — shortlisted, in Explore & My Picks');
+}
 (function(){
   document.querySelectorAll('.sg').forEach(s=>s.onclick=()=>{const emoji=s.textContent.trim().split(' ')[0];chatSend(CHIPQ[emoji]||s.textContent.replace(/^[^ ]+ /,''));});
   const ai=document.getElementById('askin'),ab=document.getElementById('askbtn');
