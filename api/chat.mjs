@@ -108,7 +108,7 @@ export default async function handler(req, res) {
     const convo = messages.slice();
     let finalData = null;
     for (let hop = 0; hop < 8; hop++) {
-      const payload = { model, max_tokens: 1536, system: sys, messages: convo };
+      const payload = { model, max_tokens: 4096, system: sys, messages: convo };
       if (hop < 7) payload.tools = [{ type: 'web_search_20250305', name: 'web_search', max_uses: 4 }]; // last hop: no tools, force a written answer
       const r = await fetch(API, { method: 'POST', headers: HED, body: JSON.stringify(payload) });
       const data = await r.json();
@@ -128,7 +128,7 @@ export default async function handler(req, res) {
         convo.push({ role: 'assistant', content: finalData.content });
         convo.push({ role: 'user', content: 'Answer now in plain text from what you already found — do not search again. Keep it short, and include the @@EVENTS@@ block if you have concrete events.' });
         try {
-          const r2 = await fetch(API, { method: 'POST', headers: HED, body: JSON.stringify({ model, max_tokens: 1536, system: sys, messages: convo }) });
+          const r2 = await fetch(API, { method: 'POST', headers: HED, body: JSON.stringify({ model, max_tokens: 4096, system: sys, messages: convo }) });
           const d2 = await r2.json();
           if (r2.ok) { finalData = d2; text = getText(d2); }
         } catch (_) {}
@@ -142,7 +142,7 @@ export default async function handler(req, res) {
       events = await parseEvents(text.slice(idx + '@@EVENTS@@'.length).trim());
     }
     if (!reply) reply = events.length ? 'Here are a few you can add:' : "I couldn't pull anything solid on that — try rephrasing?";
-    res.status(200).json({ reply, events, _dbg: { stop: finalData && finalData.stop_reason, marker: idx !== -1, textlen: text.length } });
+    res.status(200).json({ reply, events });
   } catch (err) {
     res.status(500).json({ error: 'Request failed', detail: String(err && err.message || err) });
   }
