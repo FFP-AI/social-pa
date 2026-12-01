@@ -100,21 +100,27 @@ export default async function handler(req, res) {
 
   const model = process.env.MODEL || 'claude-sonnet-5-5';
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model,
-        max_tokens: 1024,
-        system: sys,
-        tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }],
-        messages
-      })
-    });
-    const data = await r.json();
-    if (!r.ok) { res.status(502).json({ error: 'AI error', detail: data && data.error ? data.error.message : r.status }); return; }
+    const convo = messages.slice();
+    let finalData = null;
+    for (let hop = 0; hop < 4; hop++) {
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model, max_tokens: 1536, system: sys,
+          tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5 }],
+          messages: convo
+        })
+      });
+      const data = await r.json();
+      if (!r.ok) { res.status(502).json({ error: 'AI error', detail: data && data.error ? data.error.message : r.status }); return; }
+      finalData = data;
+      // web search can return a partial turn (stop_reason "pause_turn") — feed it back to continue
+      if (data.stop_reason === 'pause_turn' && Array.isArray(data.content)) { convo.push({ role: 'assistant', content: data.content }); continue; }
+      break;
+    }
     let text = '';
-    if (Array.isArray(data.content)) for (const b of data.content) if (b.type === 'text') text += b.text;
+    if (finalData && Array.isArray(finalData.content)) for (const b of finalData.content) if (b.type === 'text') text += b.text;
     text = text.trim();
 
     let reply = text, events = [];
