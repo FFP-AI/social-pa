@@ -192,6 +192,10 @@
   .addbtn span{display:block;font-weight:700;font-size:11px;color:var(--mut);margin-top:3px;}
   .addbtn.added{background:rgba(42,181,115,.12);border-color:rgba(42,181,115,.4);color:#1c8a52;}
   .addbtn:active{transform:scale(.98);}
+  .askbar .mic{flex:0 0 auto;width:42px;height:42px;border:none;border-radius:13px;background:#f0eefb;color:var(--purple);display:flex;align-items:center;justify-content:center;}
+  .askbar .mic svg{width:19px;height:19px;}
+  .askbar .mic.live{background:var(--pink);color:#fff;animation:micpulse 1.2s ease-in-out infinite;}
+  @keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,92,168,.45)}50%{box-shadow:0 0 0 7px rgba(255,92,168,0)}}
 </style>
 </head>
 <body>
@@ -276,6 +280,7 @@
         <div class="chatthread" id="chatThread"></div>
         <div class="askbar">
           <input id="askin" placeholder="Ask your Social PA…">
+          <button class="mic" id="micBtn" type="button" aria-label="Voice note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
           <button class="send" id="askbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
         </div>
       </div>
@@ -770,6 +775,25 @@ function addChatEvent(ev,btn){
   function go(){const v=(ai&&ai.value||'').trim();if(v){chatSend(v);if(ai)ai.value='';}}
   if(ab)ab.onclick=go;
   if(ai)ai.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
+})();
+/* Voice notes — speak into the chat; transcript sends automatically. Best-effort (uses the browser's speech recognition). */
+(function(){
+  const mic=document.getElementById('micBtn'), ai=document.getElementById('askin');
+  if(!mic)return;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ mic.onclick=()=>toast('Voice input isn’t available here — tap the 🎤 on your keyboard to dictate instead.'); return; }
+  let rec=null, listening=false, finalText='';
+  mic.onclick=()=>{
+    if(listening){ try{rec&&rec.stop();}catch(_){} return; }
+    try{
+      rec=new SR(); rec.lang='en-ZA'; rec.interimResults=true; rec.continuous=false; rec.maxAlternatives=1;
+      finalText=(ai.value||'').trim();
+      rec.onresult=(e)=>{ let interim=''; for(let i=e.resultIndex;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal)finalText=(finalText?finalText+' ':'')+t.trim(); else interim+=t; } ai.value=(finalText+(interim?' '+interim:'')).trim(); };
+      rec.onerror=(ev)=>{ listening=false; mic.classList.remove('live'); if(ev&&ev.error==='not-allowed')toast('Mic blocked — turn it on in iOS Settings → Social PA → Microphone.'); else if(ev&&ev.error!=='aborted'&&ev.error!=='no-speech')toast('Voice input hiccup — try again.'); };
+      rec.onend=()=>{ const was=listening; listening=false; mic.classList.remove('live'); const v=(ai.value||'').trim(); if(was&&v){ chatSend(v); ai.value=''; } };
+      rec.start(); listening=true; mic.classList.add('live'); toast('Listening… speak, then pause (or tap the mic) to send');
+    }catch(err){ listening=false; mic.classList.remove('live'); toast('Couldn’t start voice input here.'); }
+  };
 })();
 
 /* PWA */
