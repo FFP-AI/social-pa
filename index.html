@@ -420,7 +420,7 @@ function card(e, override, small, noacts){
 function wire(d,e,id){
   const bmk=d.querySelector('.bmk'),thu=d.querySelector('.thu'),shr=d.querySelector('.shr'),nf=d.querySelector('.nf'),addn=d.querySelector('.addn'),mk=d.querySelector('.mk'),went=d.querySelector('.went'),fb=d.querySelector('.fb'),bk=d.querySelector('.book');
   bmk.onclick=()=>{const on=toggle(store.short,id);if(on)snapshot(id);bmk.classList.toggle('on',on);bmk.innerHTML=on?S.bmf:S.bm;save();refreshRibbon(d,id);onStateChange();toast(on?'Shortlisted · added to Calendar & My Picks':'Removed from shortlist');};
-  thu.onclick=()=>{const on=toggle(store.up,id);thu.classList.toggle('upon',on);thu.innerHTML=on?S.upf:S.up;save();toast(on?'👍 More like this':'Noted');};
+  thu.onclick=()=>{const on=toggle(store.up,id);thu.classList.toggle('upon',on);thu.innerHTML=on?S.upf:S.up;save();postFeedback(on?'like':'clear',id);toast(on?'👍 More like this':'Noted');};
   shr.onclick=()=>{const u=e.url;if(navigator.share){navigator.share({title:e.title,url:u}).catch(()=>{});}else{toast('Link ready to share');}};
   nf.onclick=()=>{fb.classList.toggle('show');};
   if(addn)addn.onclick=()=>fb.classList.toggle('show');
@@ -442,6 +442,7 @@ function wire(d,e,id){
   if(fbsave)fbsave.onclick=()=>{
     saveDown(d,id);
     if(!store.down[id])store.down[id]={reasons:[],note:''};
+    postFeedback('dislike',id,{reasons:(store.down[id].reasons||[]),note:(store.down[id].note||'')});
     const si=store.short.indexOf(id); if(si>=0)store.short.splice(si,1);
     save(); fb.classList.remove('show');
     d.style.overflow='hidden'; d.style.maxHeight=d.offsetHeight+'px'; d.style.transition='opacity .22s ease, transform .22s ease, max-height .3s ease, margin .3s ease';
@@ -523,6 +524,7 @@ const WEEKEND_=new Date(WEEKSTART);WEEKEND_.setDate(WEEKSTART.getDate()+6);
 function evDate(e){const y=_now.getFullYear(),mo=MO[e.dm]||0,dd=parseInt(e.dd,10)||1;let d=new Date(y,mo,dd);if((_now-d)>1000*60*60*24*180)d=new Date(y+1,mo,dd);return d;}
 function isPast(e){return evDate(e)<_now;}
 function disliked(id){return !!(store.down&&store.down[id]);}
+function postFeedback(action,id,extra){try{const e=EV[id];const title=(e&&e.title)||(extra&&extra.title)||'';if(!title)return;fetch('/api/feedback',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({action,title,key:id},extra||{}))}).catch(()=>{});}catch(_){}}
 function blocked(e){
   const hay=((e.area||'')+' '+(e.cat||'')+' '+(e.title||'')+' '+(e.grp||'')+' '+(e.desc||'')).toLowerCase();
   return (store.noGo||[]).some(ng=>{const t=(ng||'').toLowerCase();
@@ -739,7 +741,7 @@ function addBubble(who,html,temp){const th=document.getElementById('chatThread')
 function chatGreet(){if(_chatGreeted)return;_chatGreeted=true;addBubble('ai',fmtChat('Hi Ryan 👋 Ask me anything — what a venue’s like, what’s on this week, or what’s worth heading out for.'));}
 async function chatSend(q){q=(q||'').trim();if(!q||_chatting)return;_chatting=true;chatGreet();addBubble('me',fmtChat(q));const typing=addBubble('ai','<span class="dots">Thinking</span>',true);chatHist.push({role:'user',content:q});
   try{
-    const ctx={interests:store.interests||[],noGo:store.noGo||[],favourites:(store.favourites||[]).map(f=>f.n)};
+    const ctx={interests:store.interests||[],noGo:store.noGo||[],favourites:(store.favourites||[]).map(f=>f.n),disliked:Object.keys(store.down||{}).map(k=>EV[k]&&EV[k].title).filter(Boolean).slice(-25)};
     const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:chatHist.slice(-12),context:ctx})});
     const data=await r.json().catch(()=>({}));typing.remove();
     if(!r.ok||!data.reply){addBubble('ai',fmtChat(data&&data.error?('Hmm — '+data.error):'Couldn’t get an answer just now — try again.'));}

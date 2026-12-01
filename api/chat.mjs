@@ -99,6 +99,7 @@ export default async function handler(req, res) {
   if (Array.isArray(ctx.interests) && ctx.interests.length) sys += `\nHis interests: ${ctx.interests.slice(0, 20).join('; ')}.`;
   if (Array.isArray(ctx.noGo) && ctx.noGo.length) sys += `\nHis no-go list (avoid): ${ctx.noGo.slice(0, 20).join('; ')}.`;
   if (Array.isArray(ctx.favourites) && ctx.favourites.length) sys += `\nFavourites he likes: ${ctx.favourites.slice(0, 20).join('; ')}.`;
+  if (Array.isArray(ctx.disliked) && ctx.disliked.length) sys += `\nHe has marked these NOT for him — never suggest them or close matches: ${ctx.disliked.slice(0, 25).join('; ')}.`;
 
   const model = process.env.MODEL || 'claude-sonnet-5-5';
   try {
