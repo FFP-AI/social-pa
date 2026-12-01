@@ -115,6 +115,7 @@
   .seg2 button{border:none;background:none;font:inherit;font-size:12.5px;font-weight:800;color:var(--mut);padding:7px 14px;border-radius:9px;}
   .seg2 button.on{background:#fff;color:var(--purple);box-shadow:0 3px 8px rgba(17,27,58,.1);}
   .wkstrip{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 6px 2px;-webkit-overflow-scrolling:touch;}
+  .wd.today:not(.on){box-shadow:inset 0 0 0 2px rgba(123,92,255,.4);}
   .wd{flex:0 0 auto;width:52px;border:none;border-radius:15px;background:#fff;box-shadow:0 8px 18px rgba(17,27,58,.06);padding:9px 0 8px;text-align:center;}
   .wd .wn{font-size:11px;font-weight:800;color:var(--mut2);} .wd .wdd{font-size:18px;font-weight:800;margin-top:1px;}
   .wd .wdot{width:6px;height:6px;border-radius:50%;margin:4px auto 0;background:transparent;}
@@ -543,34 +544,39 @@ function fmtTime(t){
   return t||'Time TBC';
 }
 function bucketOf(e){const d=evDate(e);if(d<SAT)return 'week';if(d<=SUN)return 'weekend';if(d<=NEXTSUN)return 'next';return 'future';}
-function allOnDay(dd){return Object.values(EV).filter(e=>e.dm==='DEC'&&parseInt(e.dd,10)===dd).sort((a,b)=>a.time<b.time?-1:1);}
-function dayStatus(dd){const evs=allOnDay(dd);if(!evs.length)return null;if(evs.some(e=>has(store.booked,key(e))))return 'book';if(evs.some(e=>has(store.short,key(e))))return 'short';return 'open';}
-function dayName(dd){const dt=new Date(2026,11,dd);return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][dt.getDay()]+' '+dd+' December';}
+function evOnDate(d){return Object.values(EV).filter(e=>!blocked(e)&&sameDay(evDate(e),d)).sort((a,b)=>((a.time||'')<(b.time||'')?-1:1));}
+function dayStatusD(d){const evs=evOnDate(d);if(!evs.length)return null;if(evs.some(e=>has(store.booked,key(e))))return 'book';if(evs.some(e=>has(store.short,key(e))))return 'short';return 'open';}
+const MNF=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DNF=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function dayNameD(d){return DNF[d.getDay()]+' '+d.getDate()+' '+MNF[d.getMonth()];}
 function planned(){const ids=[...new Set([...store.booked,...store.short])];
-  return ids.map(id=>{const e=EV[id];if(!e)return null;return{id,e,date:new Date(2026,MO[e.dm]||0,parseInt(e.dd,10)),status:has(store.booked,id)?{t:'CONFIRMED BOOKING',c:'book'}:{t:'SHORTLISTED',c:'short'}};}).filter(Boolean).sort((a,b)=>a.date-b.date);}
-function calDec(){const map={};planned().forEach(p=>{if(p.e.dm!=='DEC')return;const d=p.date.getDate();if(!map[d]||p.status.c==='book')map[d]=p;});return map;}
-let selDay=null;
+  return ids.map(id=>{const e=EV[id];if(!e)return null;return{id,e,date:evDate(e),status:has(store.booked,id)?{t:'CONFIRMED BOOKING',c:'book'}:{t:'SHORTLISTED',c:'short'}};}).filter(Boolean).sort((a,b)=>a.date-b.date);}
+let selDate=null, mSelD=null;
 function dotCol(st){return st==='book'?'var(--blue)':st==='short'?'var(--purple)':st==='open'?'#c3c8da':'';}
-function buildWeek(){const days=[['M',7],['T',8],['W',9],['T',10],['F',11],['S',12],['S',13]];const w=document.getElementById('wkstrip');w.innerHTML='';
-  days.forEach(([n,dd])=>{const b=document.createElement('button');b.className='wd'+(dd===selDay?' on':'');const st=dayStatus(dd);
-    b.innerHTML=`<div class="wn">${n}</div><div class="wdd">${dd}</div><div class="wdot" style="${st?'background:'+dotCol(st):''}"></div>`;
-    b.onclick=()=>{selDay=(selDay===dd?null:dd);buildWeek();renderAgenda();};w.appendChild(b);});}
+function buildWeek(){const w=document.getElementById('wkstrip');w.innerHTML='';const L=['M','T','W','T','F','S','S'];
+  for(let i=0;i<7;i++){const d=new Date(WEEKSTART);d.setDate(WEEKSTART.getDate()+i);
+    const st=dayStatusD(d),sel=selDate&&sameDay(d,selDate),tod=sameDay(d,_now);
+    const b=document.createElement('button');b.className='wd'+(sel?' on':'')+(tod?' today':'');
+    b.innerHTML=`<div class="wn">${L[i]}</div><div class="wdd">${d.getDate()}</div><div class="wdot" style="${st?'background:'+dotCol(st):''}"></div>`;
+    const dd=new Date(d);b.onclick=()=>{selDate=(selDate&&sameDay(selDate,dd))?null:dd;buildWeek();renderAgenda();};w.appendChild(b);}}
 function findBtn(dayTxt){const em=document.createElement('div');em.className='empty';em.innerHTML='<p>Nothing planned'+(dayTxt?' for this day':' yet — shortlist or book something and it lands here')+'.</p><button class="book" style="display:inline-flex">✨ Find something to do</button>';em.querySelector('.book').onclick=()=>goTab('explore');return em;}
 function renderAgenda(){const body=document.getElementById('agendaBody');body.innerHTML='';
-  if(selDay!=null){
-    const h=document.createElement('div');h.className='daysec';h.innerHTML=dayName(selDay)+' <span id="showAll" style="float:right;color:var(--purple);font-weight:800;font-size:12px">Back to plans</span>';body.appendChild(h);
-    const ev=allOnDay(selDay);
+  if(selDate){
+    const h=document.createElement('div');h.className='daysec';h.innerHTML=dayNameD(selDate)+' <span id="showAll" style="float:right;color:var(--purple);font-weight:800;font-size:12px">Back to plans</span>';body.appendChild(h);
+    const ev=evOnDate(selDate);
     if(ev.length)ev.forEach(e=>body.appendChild(card(e,null,true)));else body.appendChild(findBtn(true));
-    document.getElementById('showAll').onclick=()=>{selDay=null;buildWeek();renderAgenda();};
+    document.getElementById('showAll').onclick=()=>{selDate=null;buildWeek();renderAgenda();};
   }else{const all=planned();const h=document.createElement('div');h.className='daysec';h.textContent='Your plans';body.appendChild(h);
     if(!all.length)body.appendChild(findBtn(false));else all.forEach(p=>body.appendChild(card(p.e,p.status,true)));}}
-let mSel=null;
-function buildMonth(){const g=document.getElementById('mgrid');let h=['M','T','W','T','F','S','S'].map(d=>`<div class="mdow">${d}</div>`).join('');h+='<div class="mc out"></div>';
-  for(let d=1;d<=31;d++){const st=dayStatus(d);const dot=st?`<div class="mdot ${st}"></div>`:'';h+=`<div class="mc${st?' has':''}${st&&d===mSel?' sel':''}" data-d="${d}">${d}${dot}</div>`;}g.innerHTML=h;
-  g.querySelectorAll('.mc.has').forEach(cell=>cell.onclick=()=>{const d=+cell.dataset.d;mSel=(mSel===d?null:d);buildMonth();showMonthDetail();});
+function buildMonth(){const g=document.getElementById('mgrid');const y=_now.getFullYear(),m=_now.getMonth();
+  const lead=(new Date(y,m,1).getDay()+6)%7, dim=new Date(y,m+1,0).getDate();
+  let h=['M','T','W','T','F','S','S'].map(d=>`<div class="mdow">${d}</div>`).join('');
+  for(let i=0;i<lead;i++)h+='<div class="mc out"></div>';
+  for(let dd=1;dd<=dim;dd++){const d=new Date(y,m,dd);const st=dayStatusD(d);const dot=st?`<div class="mdot ${st}"></div>`:'';const sel=mSelD&&sameDay(d,mSelD);h+=`<div class="mc${st?' has':''}${sel?' sel':''}" data-d="${dd}">${dd}${dot}</div>`;}g.innerHTML=h;
+  g.querySelectorAll('.mc.has').forEach(cell=>cell.onclick=()=>{const dd=+cell.dataset.d;const d=new Date(y,m,dd);mSelD=(mSelD&&sameDay(mSelD,d))?null:d;buildMonth();showMonthDetail();});
   showMonthDetail();}
-function showMonthDetail(){const box=document.getElementById('monthDetail');if(!box)return;box.innerHTML='';if(mSel==null)return;
-  const evs=allOnDay(mSel);const h=document.createElement('div');h.className='daysec';h.textContent=dayName(mSel);box.appendChild(h);
+function showMonthDetail(){const box=document.getElementById('monthDetail');if(!box)return;box.innerHTML='';if(!mSelD)return;
+  const evs=evOnDate(mSelD);const h=document.createElement('div');h.className='daysec';h.textContent=dayNameD(mSelD);box.appendChild(h);
   if(evs.length)evs.forEach(e=>box.appendChild(card(e,null,true)));else box.appendChild(findBtn(true));}
 function renderCalendar(){buildWeek();renderAgenda();buildMonth();}
 document.getElementById('vAg').onclick=()=>{document.getElementById('vAg').classList.add('on');document.getElementById('vMo').classList.remove('on');document.getElementById('agendaView').style.display='';document.getElementById('monthView').style.display='none';};
@@ -625,7 +631,7 @@ function toast(m){const t=document.getElementById('toast');t.textContent=m;t.cla
 
 /* header + tabs */
 const greet=(()=>{const h=new Date().getHours();return h<12?'Morning':h<17?'Afternoon':'Evening';})();
-const HEAD={foryou:[`${greet}, Ryan 👋`,"Here's your week. Two great outings, ready to go."],explore:['Explore','Discover something worth getting out for.'],cal:['Calendar','December 2026'],picks:['My Picks',"Everything you're considering, booked or loved."],pa:['Your Social PA ✦','A little more life in your life.']};
+const HEAD={foryou:[`${greet}, Ryan 👋`,"Here's your week. Two great outings, ready to go."],explore:['Explore','Discover something worth getting out for.'],cal:['Calendar',MNF[_now.getMonth()]+' '+_now.getFullYear()],picks:['My Picks',"Everything you're considering, booked or loved."],pa:['Your Social PA ✦','A little more life in your life.']};
 function setHead(id){document.getElementById('paTitle').textContent=HEAD[id][0];document.getElementById('paSub').textContent=HEAD[id][1];}
 const tabSvg={
  foryou:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>',
