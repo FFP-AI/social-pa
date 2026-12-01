@@ -142,7 +142,7 @@ export default async function handler(req, res) {
       events = await parseEvents(text.slice(idx + '@@EVENTS@@'.length).trim());
     }
     if (!reply) reply = events.length ? 'Here are a few you can add:' : "I couldn't pull anything solid on that — try rephrasing?";
-    res.status(200).json({ reply, events });
+    res.status(200).json({ reply, events, _dbg: { stop: finalData && finalData.stop_reason, marker: idx !== -1, textlen: text.length } });
   } catch (err) {
     res.status(500).json({ error: 'Request failed', detail: String(err && err.message || err) });
   }
